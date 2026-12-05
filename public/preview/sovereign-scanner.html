@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sovereign Scanner — design preview</title>
+<style>
+  :root{
+    --bg:#07070D; --surface:rgba(16,15,32,.78); --border:rgba(255,255,255,.1);
+    --accent:#00F0FF; --accent2:#B829EA; --pos:#14F195;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:#f8fafc;
+    font-family:'Space Grotesk',system-ui,-apple-system,sans-serif;}
+  body{
+    min-height:100vh;padding:28px 18px 60px;
+    background-color:var(--bg);
+    background-image:
+      radial-gradient(ellipse 70% 50% at 15% 10%, rgba(0,240,255,.11), transparent 60%),
+      radial-gradient(ellipse 60% 45% at 85% 20%, rgba(184,41,234,.13), transparent 60%),
+      linear-gradient(180deg, rgba(7,7,13,.84) 0%, rgba(13,11,26,.94) 55%, rgba(7,7,13,.98) 100%);
+  }
+  .mono{font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace}
+  .wrap{max-width:1180px;margin:0 auto}
+  .pagehead{margin-bottom:18px}
+  .pagehead h1{font-size:15px;letter-spacing:.22em;text-transform:uppercase;margin:0 0 4px;font-weight:700}
+  .pagehead p{margin:0;font-size:11px;color:#94a3b8}
+  .glass-card{
+    background:var(--surface);border:1px solid var(--border);border-radius:14px;
+    backdrop-filter:blur(16px);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.12), 0 12px 34px rgba(0,0,0,.42);
+    padding:14px;
+  }
+  .head{display:flex;align-items:center;gap:9px;margin-bottom:12px}
+  .badge-ico{
+    position:relative;display:inline-flex;height:28px;width:28px;flex:0 0 28px;
+    align-items:center;justify-content:center;border-radius:8px;
+    border:1px solid rgba(0,240,255,.4);background:rgba(0,240,255,.1);
+  }
+  .badge-ico svg{height:16px;width:16px;stroke:#00F0FF;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .title{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;
+    text-transform:uppercase;letter-spacing:.06em;margin:0}
+  .live{display:inline-flex;align-items:center;gap:4px;border-radius:999px;
+    border:1px solid rgba(20,241,149,.35);background:rgba(20,241,149,.1);
+    padding:1px 6px;font-size:8px;font-weight:700;color:#14F195;letter-spacing:0}
+  .live i{display:block;height:6px;width:6px;border-radius:999px;background:#14F195}
+  .sub{margin:0;font-size:10px;color:#94a3b8}
+  .rail{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none}
+  .rail::-webkit-scrollbar{display:none}
+  .card{
+    position:relative;flex:0 0 auto;width:132px;aspect-ratio:.66;overflow:hidden;
+    border-radius:12px;border:1px solid;padding:0;cursor:pointer;
+    transition:all .2s ease;text-align:left;background-clip:padding-box;
+  }
+  .card:hover{transform:translateY(-2px)}
+  .card .inner{position:relative;z-index:10;display:flex;height:100%;flex-direction:column;
+    align-items:center;padding:8px 6px 6px}
+  .cname{text-align:center;font-size:10px;font-weight:700;text-transform:uppercase;
+    line-height:1.15;letter-spacing:.08em}
+  .cname span{display:block}
+  .glyph{position:relative;display:flex;flex:1;align-items:center;justify-content:center;margin-top:6px}
+  .glyph .halo{position:absolute;height:52px;width:52px;border-radius:999px;filter:blur(10px)}
+  .glyph svg{position:relative;height:36px;width:36px;fill:none;stroke-width:1.25;
+    stroke-linecap:round;stroke-linejoin:round;transition:transform .2s ease}
+  .card:hover .glyph svg{transform:scale(1.1)}
+  .foot{margin-top:auto;display:grid;width:100%;grid-template-columns:1fr 1fr;gap:2px}
+  .foot span{display:flex;min-height:22px;align-items:center;justify-content:center;
+    border-radius:3px;border:1px solid rgba(255,255,255,.07);background:rgba(0,0,0,.45);
+    padding:2px;text-align:center;font-size:6.5px;font-weight:600;text-transform:uppercase;
+    line-height:1.1;letter-spacing:-.01em}
+  .rimlight{position:absolute;left:0;right:0;top:0;height:1px;z-index:11}
+  .glassedge{position:absolute;inset:1.5px;border-radius:10px;pointer-events:none;z-index:5}
+  .tick{position:absolute;right:4px;top:4px;z-index:12;display:flex;height:12px;width:12px;
+    align-items:center;justify-content:center;border-radius:999px}
+  .tick i{display:block;height:4px;width:4px;border-radius:999px;background:#07070D}
+  .detail{margin-top:10px;display:flex;flex-wrap:wrap;align-items:center;
+    justify-content:space-between;gap:8px;border-radius:12px;
+    border:1px solid rgba(255,255,255,.08);background:rgba(0,0,0,.3);padding:8px 10px}
+  .dleft{display:flex;min-width:0;align-items:center;gap:8px}
+  .dico{display:inline-flex;height:24px;width:24px;flex:0 0 24px;align-items:center;
+    justify-content:center;border-radius:6px;border:1px solid}
+  .dico svg{height:14px;width:14px;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .dtitle{margin:0;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+  .dblurb{margin:0;font-size:10px;color:#94a3b8}
+  .open{display:inline-flex;flex:0 0 auto;align-items:center;gap:4px;border-radius:8px;
+    padding:4px 10px;font-size:10px;font-weight:700;color:#fff;cursor:pointer;
+    border:1px solid rgba(255,255,255,.11);
+    background:linear-gradient(145deg,rgba(30,28,56,.72),rgba(14,13,28,.9));
+    box-shadow:inset 0 1.5px 2px rgba(255,255,255,.12), inset 0 -3px 6px rgba(0,0,0,.58), 0 5px 14px rgba(0,0,0,.35)}
+  .note{margin-top:14px;font-size:10px;color:#64748b}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="pagehead">
+    <h1>Sovereign Scanner</h1>
+    <p class="mono">Static design preview · 8 holographic modules · rendered from the same geometry as the React component</p>
+  </div>
+
+  <section class="glass-card" id="rail-card">
+    <div class="head">
+      <span class="badge-ico">
+        <svg viewBox="0 0 24 24"><path d="M19.07 4.93A10 10 0 0 0 6.99 3.34M4 6h.01M2.29 9.62a10 10 0 1 0 19.02-1.27M16.24 7.76a6 6 0 1 0-8.01 8.91M12 18h.01M17.99 11.66a6 6 0 0 1-2.22 2.66"/><circle cx="12" cy="12" r="2"/></svg>
+      </span>
+      <div>
+        <p class="title">Sovereign Scanner <span class="live"><i></i>8 MODULES</span></p>
+        <p class="sub">Tap a module to arm it · same on-chain gates used by the terminal</p>
+      </div>
+    </div>
+    <div class="rail" id="rail"></div>
+    <div class="detail" id="detail"></div>
+  </section>
+
+  <p class="note mono">Hover a card · click to arm it and see the detail strip update.</p>
+</div>
+
+<script>
+const ICONS = {
+  crown:'<path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/>',
+  network:'<rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3M12 12V8"/>',
+  orbit:'<circle cx="12" cy="12" r="3"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><path d="M10.4 21.9a10 10 0 0 0 9.941-15.416M13.5 2.1a10 10 0 0 0-9.841 15.416"/>',
+  fingerprint:'<path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4M14 13.12c0 2.38 0 6.38-1 8.88M17.29 21.02c.12-.6.43-2.3.5-3.02M2 12a10 10 0 0 1 18-6M2 16h.01M21.8 16c.2-2 .131-5.354 0-6M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2M8.65 22c.21-.66.45-1.32.57-2M9 6.8a6 6 0 0 1 9 5.2v2"/>',
+  bell:'<path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M22 8c0-2.3-.8-4.3-2-6"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/><path d="M4 2C2.8 3.7 2 5.7 2 8"/>',
+  droplet:'<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>',
+  shield:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="M12 8v4"/>',
+  file:'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m9 15 2 2 4-4"/>',
+  chevron:'<path d="m9 18 6-6-6-6"/>'
+};
+const MODULES = [
+  {id:'smart_money', name:['Smart','Money'], footer:['Conviction','Notify Tier'], icon:'crown', rim:'0,240,255', wash:'14,116,144', foot:'125,211,252', title:'Smart Money — High-Conviction Wallet Flow', blurb:'Ranks wallets by realised hit-rate, then tiers every fresh entry by conviction.'},
+  {id:'cabal_cluster', name:['Cabal','Cluster'], footer:['Same Funder','Linked Slots'], icon:'network', rim:'236,72,153', wash:'131,24,67', foot:'249,168,212', title:'Cabal Cluster — Coordinated Wallet Detection', blurb:'Scores 0–100 whether co-buyers share a funder, slot, or uniform buy size.'},
+  {id:'alpha_wallets', name:['Alpha','Wallets'], footer:['Copy Lag','Overlap Matrix'], icon:'orbit', rim:'20,241,149', wash:'6,95,70', foot:'110,231,183', title:'Alpha Wallets — Copy Lag & Overlap Matrix', blurb:'Measures copy delay and price drift during it, flagging pairs ≥65% overlap.'},
+  {id:'forensics', name:['On-Chain','Forensics'], footer:['Cluster Trace','Funding Path'], icon:'fingerprint', rim:'168,85,247', wash:'59,7,100', foot:'216,180,254', title:'On-Chain Forensics — Funding Path Trace', blurb:'Walks signatures and balances to expose the funding chain behind a mint.'},
+  {id:'whale_alerts', name:['Whale','Alerts'], footer:['Volume Trigger','Wallet Tracker'], icon:'bell', rim:'56,189,248', wash:'7,89,133', foot:'147,197,253', title:'Whale Alerts — Rule-Driven Notifications', blurb:'Built-in and custom thresholds fire on score, odds, funding, curve, or flow.'},
+  {id:'liquidity_sniper', name:['Liquidity','Sniper'], footer:['Fee / LVR','Pool Depth'], icon:'droplet', rim:'217,70,239', wash:'112,26,117', foot:'240,171,252', title:'Liquidity Sniper — Fee Yield vs LVR', blurb:'Only surfaces pools where earned fees beat adverse selection cost.'},
+  {id:'mev_shield', name:['MEV','Shield'], footer:['Shielded Route','Slippage Cap'], icon:'shield', rim:'52,211,153', wash:'6,78,59', foot:'167,243,208', title:'MEV Shield — Shielded Execution', blurb:'Routes orders shielded with a hard slippage cap so size is not front-run.'},
+  {id:'token_audit', name:['Token','Audit'], footer:['Contract Scan','Risk Score'], icon:'file', rim:'129,140,248', wash:'49,46,129', foot:'199,210,254', title:'Token Audit — Hard Gate Checklist', blurb:'Dev, bundler, top-10, buyer count, and buy/sell ratio must all clear.'}
+];
+const DEFAULT_ID='token_audit';
+let selected=DEFAULT_ID;
+
+function backdrop(m, uid){
+  const g='hg-'+uid;
+  let ticks='';
+  for(let i=0;i<12;i++){
+    const a=(i/12)*Math.PI*2;
+    const x1=50+Math.cos(a)*44, y1=44+Math.sin(a)*44;
+    const x2=50+Math.cos(a)*48, y2=44+Math.sin(a)*48;
+    ticks+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgb(${m.rim})" stroke-width="0.5" stroke-opacity="0.45"/>`;
+  }
+  let hexes='';
+  [72,84,96].forEach(y=>{
+    hexes+=`<line x1="0" y1="${y}" x2="100" y2="${y}" stroke="rgb(${m.rim})" stroke-width="0.25" stroke-opacity="0.28"/>`;
+    for(let i=0;i<7;i++){
+      hexes+=`<line x1="${i*16}" y1="${y}" x2="${i*16+8}" y2="${y+6}" stroke="rgb(${m.rim})" stroke-width="0.25" stroke-opacity="0.24"/>`;
+    }
+  });
+  const rings=[16,30,44].map(r=>`<circle cx="50" cy="44" r="${r}" fill="none" stroke="rgb(${m.rim})" stroke-width="0.35" stroke-opacity="0.35" ${r===30?'stroke-dasharray="2 3"':''}/>`).join('');
+  return `<svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none"
+    style="pointer-events:none;position:absolute;inset:0;height:100%;width:100%;opacity:.5">
+    <defs><radialGradient id="${g}" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="rgb(${m.rim})" stop-opacity="0.30"/>
+      <stop offset="70%" stop-color="rgb(${m.rim})" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="rgb(${m.rim})" stop-opacity="0"/>
+    </radialGradient></defs>
+    <rect width="100" height="100" fill="url(#${g})"/>${rings}${ticks}${hexes}
+  </svg>`;
+}
+
+function card(m){
+  const armed = m.id===selected;
+  const el=document.createElement('button');
+  el.className='card';
+  el.style.borderColor=`rgba(${m.rim}, ${armed?0.95:0.34})`;
+  el.style.background=`linear-gradient(168deg, rgba(${m.rim},0.20) 0%, rgba(${m.wash},0.50) 26%, rgba(10,9,20,0.95) 62%, rgba(7,7,13,0.99) 100%)`;
+  el.style.boxShadow = armed
+    ? `inset 0 1px 0 rgba(255,255,255,0.16), 0 0 0 1px rgba(${m.rim},0.5), 0 10px 30px rgba(${m.rim},0.30)`
+    : `inset 0 1px 0 rgba(255,255,255,0.08), 0 8px 20px rgba(0,0,0,0.45)`;
+  el.innerHTML = `
+    ${backdrop(m,m.id)}
+    <span class="glassedge" style="box-shadow:inset 0 0 0 1px rgba(${m.rim},${armed?0.30:0.14}), inset 0 -30px 40px -20px rgba(0,0,0,0.7)"></span>
+    <span class="rimlight" style="background:linear-gradient(90deg,transparent,rgba(${m.rim},0.85),transparent)"></span>
+    ${armed?`<span class="tick" style="background:rgb(${m.rim})"><i></i></span>`:''}
+    <span class="inner">
+      <span class="cname" style="color:rgb(${m.foot})">${m.name.map(l=>`<span>${l}</span>`).join('')}</span>
+      <span class="glyph">
+        <span class="halo" style="background:radial-gradient(circle, rgba(${m.rim},0.55), transparent 70%);opacity:${armed?0.95:0.55}"></span>
+        <svg viewBox="0 0 24 24" stroke="rgb(${m.rim})" style="filter:drop-shadow(0 0 6px rgba(${m.rim},0.85))">${ICONS[m.icon]}</svg>
+      </span>
+      <span class="foot">${m.footer.map(f=>`<span style="color:rgba(${m.foot},0.92)">${f}</span>`).join('')}</span>
+    </span>`;
+  el.onclick=()=>{selected=m.id;render();};
+  return el;
+}
+
+function render(){
+  const rail=document.getElementById('rail');
+  rail.innerHTML='';
+  MODULES.forEach(m=>rail.appendChild(card(m)));
+  const a=MODULES.find(m=>m.id===selected)||MODULES[0];
+  document.getElementById('detail').innerHTML=`
+    <div class="dleft">
+      <span class="dico" style="border-color:rgba(${a.rim},0.45);background:rgba(${a.rim},0.12)">
+        <svg viewBox="0 0 24 24" stroke="rgb(${a.rim})">${ICONS[a.icon]}</svg>
+      </span>
+      <div style="min-width:0">
+        <p class="dtitle">${a.title}</p>
+        <p class="dblurb">${a.blurb}</p>
+      </div>
+    </div>
+    <button class="open">Open <svg viewBox="0 0 24 24" width="12" height="12" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS.chevron}</svg></button>`;
+}
+render();
+</script>
+</body>
+</html>

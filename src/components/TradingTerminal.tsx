@@ -125,10 +125,13 @@ import { MobileBottomNav, MobileNavKey } from './MobileBottomNav';
 import { MobileTradeSheet } from './MobileTradeSheet';
 import { OrderTicketCard } from './OrderTicketCard';
 import { OpportunityRadar } from './OpportunityRadar';
+import { SovereignScanner } from './SovereignScanner';
+import type { LeftFeedTab, ScannerModuleId } from '@/config/scannerModules';
 import { PortfolioDashboard } from './PortfolioDashboard';
 import { QuickStartGuide, QuickStartStep } from './QuickStartGuide';
 
-type LeftFeedTab = 'pump' | 'smart_money' | 'poly_arb' | 'binary' | 'pm_amm_arena' | 'perps';
+// LeftFeedTab now lives in @/config/scannerModules so the scanner rail can
+// share it without importing this component (circular).
 
 const TAB_HERO_META: Record<
   LeftFeedTab,
@@ -1288,6 +1291,24 @@ export function TradingTerminal() {
     setLeftTab('pm_amm_arena');
   };
 
+  /**
+   * Scanner rail → feed tab. Every module resolves to a tab that already
+   * exists, so tapping a holographic card lands on real working logic.
+   */
+  const handleScannerModule = (moduleId: ScannerModuleId) => {
+    const target: Record<ScannerModuleId, LeftFeedTab> = {
+      smart_money: 'smart_money',
+      cabal_cluster: 'smart_money',
+      alpha_wallets: 'smart_money',
+      forensics: 'smart_money',
+      whale_alerts: 'smart_money',
+      liquidity_sniper: 'pm_amm_arena',
+      mev_shield: 'perps',
+      token_audit: 'pump',
+    };
+    setLeftTab(target[moduleId]);
+  };
+
   const dismissQuickStart = () => {
     setQuickStartDismissed(true);
     try {
@@ -1874,6 +1895,14 @@ export function TradingTerminal() {
               activeStep={quickStartActive}
               onRunStep={handleQuickStartStep}
               onDismiss={dismissQuickStart}
+            />
+          )}
+
+          {/* Sovereign Scanner — holographic module rail */}
+          {leftTab !== 'pm_amm_arena' && (
+            <SovereignScanner
+              activeTab={leftTab}
+              onEnterModule={handleScannerModule}
             />
           )}
 
