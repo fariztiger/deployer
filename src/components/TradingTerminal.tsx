@@ -112,7 +112,7 @@ import {
   subscribePmAmmPools,
 } from '@/lib/pmAmmStore';
 import { BinaryPosition, TradeRecordEntry } from '@/lib/portfolioTypes';
-import { shortSignature, solscanTx } from '@/lib/explorer';
+import { scannerAccount, scannerTx, shortSignature, solscanTx } from '@/lib/explorer';
 import { HeaderBar, HeaderTab } from './HeaderBar';
 import { TermBadge } from './TermBadge';
 import { ExitPlanPanel } from './ExitPlanPanel';
@@ -125,13 +125,10 @@ import { MobileBottomNav, MobileNavKey } from './MobileBottomNav';
 import { MobileTradeSheet } from './MobileTradeSheet';
 import { OrderTicketCard } from './OrderTicketCard';
 import { OpportunityRadar } from './OpportunityRadar';
-import { SovereignScanner } from './SovereignScanner';
-import type { LeftFeedTab, ScannerModuleId } from '@/config/scannerModules';
 import { PortfolioDashboard } from './PortfolioDashboard';
 import { QuickStartGuide, QuickStartStep } from './QuickStartGuide';
 
-// LeftFeedTab now lives in @/config/scannerModules so the scanner rail can
-// share it without importing this component (circular).
+type LeftFeedTab = 'pump' | 'smart_money' | 'poly_arb' | 'binary' | 'pm_amm_arena' | 'perps';
 
 const TAB_HERO_META: Record<
   LeftFeedTab,
@@ -1167,7 +1164,7 @@ export function TradingTerminal() {
           setOrderFeedback(`On-chain swap failed: ${error ?? 'transaction rejected'}`);
           toast.error('On-chain swap rejected', error ?? 'The network rejected the transaction. No Paper fill was created.');
         } else {
-          setOrderFeedback(`Swap submitted, confirmation pending · ${shortSignature(signature)}. Check Solscan before retrying.`);
+          setOrderFeedback(`Swap submitted, confirmation pending · ${shortSignature(signature)}. Check the Scanner before retrying.`);
         }
       }).catch(() => undefined);
     } catch (err) {
@@ -1289,24 +1286,6 @@ export function TradingTerminal() {
     }
     setHeaderTab('pmamm');
     setLeftTab('pm_amm_arena');
-  };
-
-  /**
-   * Scanner rail → feed tab. Every module resolves to a tab that already
-   * exists, so tapping a holographic card lands on real working logic.
-   */
-  const handleScannerModule = (moduleId: ScannerModuleId) => {
-    const target: Record<ScannerModuleId, LeftFeedTab> = {
-      smart_money: 'smart_money',
-      cabal_cluster: 'smart_money',
-      alpha_wallets: 'smart_money',
-      forensics: 'smart_money',
-      whale_alerts: 'smart_money',
-      liquidity_sniper: 'pm_amm_arena',
-      mev_shield: 'perps',
-      token_audit: 'pump',
-    };
-    setLeftTab(target[moduleId]);
   };
 
   const dismissQuickStart = () => {
@@ -1895,14 +1874,6 @@ export function TradingTerminal() {
               activeStep={quickStartActive}
               onRunStep={handleQuickStartStep}
               onDismiss={dismissQuickStart}
-            />
-          )}
-
-          {/* Sovereign Scanner — holographic module rail */}
-          {leftTab !== 'pm_amm_arena' && (
-            <SovereignScanner
-              activeTab={leftTab}
-              onEnterModule={handleScannerModule}
             />
           )}
 
@@ -3073,12 +3044,12 @@ export function TradingTerminal() {
                     Get SOL <ExternalLink className="h-2.5 w-2.5" />
                   </a>
                   <a
-                    href={`https://solscan.io/account/${burnerPubkey}?cluster=devnet`}
+                    href={scannerAccount(burnerPubkey ?? '', 'devnet')}
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex items-center gap-1 rounded-lg border border-white/15 px-2 py-1 font-bold text-slate-300"
                   >
-                    Solscan <ExternalLink className="h-2.5 w-2.5" />
+                    Scanner <ExternalLink className="h-2.5 w-2.5" />
                   </a>
                 </div>
                 <p className="mt-2 text-[10px] leading-snug text-slate-400">

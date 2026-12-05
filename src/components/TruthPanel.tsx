@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { scannerTx } from '@/lib/explorer';
 import { AlertTriangle, ChevronDown, ChevronUp, ExternalLink, Radio, Cpu } from 'lucide-react';
 
 type Status = 'onchain' | 'live-data' | 'simulated';
@@ -19,7 +20,7 @@ const ROWS: Row[] = [
     status: 'onchain',
     data: 'Solana devnet program GV1FM…N16y',
     execution: 'On-chain swap, signed by your wallet',
-    note: 'The only module where money actually moves. Every fill has a signature you can open on Solscan.',
+    note: 'The only module where money actually moves. Every fill has a signature you can open on the Scanner.',
   },
   {
     module: 'Pump.fun screener',
@@ -134,7 +135,7 @@ export function TruthPanel({ lastTx }: { lastTx?: string | null }) {
             </p>
             {lastTx ? (
               <a
-                href={`https://solscan.io/tx/${lastTx}?cluster=devnet`}
+                href={scannerTx(lastTx, 'devnet')}
                 target="_blank"
                 rel="noreferrer"
                 className="mt-1.5 inline-flex items-center gap-1 font-mono text-[10px] font-bold text-[#14F195]"

@@ -167,7 +167,7 @@ export function DevnetWalletPanel() {
           pending,
           settled.outcome === 'success' ? 'success' : 'info',
           settled.outcome === 'success' ? `Sent ${amt} ${sendMint === 'SOL' ? 'SOL' : 'mUSDC'}` : 'Submitted to devnet',
-          `Block height ${lastValidBlockHeight} · verify on Solscan`,
+          `Block height ${lastValidBlockHeight} · verify on the Scanner`,
           { href: solscanTx(signature, 'devnet'), label: 'View transfer' }
         );
         setAmount('');
@@ -230,7 +230,7 @@ export function DevnetWalletPanel() {
               href={solscanAccount(address, 'devnet')}
               target="_blank"
               rel="noreferrer"
-              aria-label="Open on Solscan"
+              aria-label="Open on Sovereign Scanner"
               className="rounded p-1 text-slate-400 active:scale-95"
             >
               <ArrowUpRight className="h-3 w-3" />

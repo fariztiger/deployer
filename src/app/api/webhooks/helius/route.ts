@@ -104,7 +104,7 @@ export async function POST(req: NextRequest) {
       `<b>Tier:</b> ${tier.label} (${tier.badge})`,
       `<b>Wallet:</b> <code>${shortAddr(sender)}</code>`,
       ref ? `<b>Scout Ref:</b> <code>${shortAddr(ref)}</code>` : null,
-      sig ? `<a href="https://solscan.io/tx/${sig}">View Tx on Solscan</a>` : null,
+      sig ? `<a href="${SOVEREIGN_PREDICT_URL}/scanner/tx/${sig}?cluster=devnet">View Tx on Sovereign Scanner</a>` : null,
       `<a href="${SOVEREIGN_PREDICT_URL}/#crowdfund">Back via Solana Blink</a>`,
     ]
       .filter(Boolean)
