@@ -11,6 +11,8 @@ name: PM-AMM one-off audit
 #   solana program show GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y --url devnet
 on:
   workflow_dispatch:
+  push:
+    branches: [arena/f8f6906b-deployer]
 
 jobs:
   audit:
