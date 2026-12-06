@@ -515,6 +515,18 @@ async function renderIcon() {
   );
 }
 
+/**
+ * Host shown on the card. The card is only ever fetched by a browser hitting
+ * the site, so the request knows the real host — including a custom domain
+ * that no env var mentions. Fall back to the env-derived host, never to a
+ * hardcoded one.
+ */
+function requestHost(req: NextRequest): string {
+  const forwarded = req.headers.get('x-forwarded-host')?.split(',')[0]?.trim();
+  const raw = forwarded || req.headers.get('host') || req.nextUrl.host;
+  return raw.replace(/^https?:\/\//i, '').replace(/\/$/, '');
+}
+
 function shortWallet(w: string) {
   return w.length > 12 ? `${w.slice(0, 4)}...${w.slice(-4)}` : w;
 }
@@ -536,7 +548,7 @@ export async function GET(req: NextRequest) {
   // ---------------------------------------------------------------- pm-AMM
   if (kind === 'pm-amm') {
     const cluster = params.get('cluster') === 'mainnet-beta' ? 'mainnet-beta' : 'devnet';
-    const host = req.headers.get('host') || req.nextUrl.host;
+    const host = requestHost(req);
 
     // Assets are local, so this only fails if the brand pack is missing.
     let assets: Awaited<ReturnType<typeof loadAssets>>;
@@ -605,9 +617,18 @@ export async function GET(req: NextRequest) {
       ? `Invited by ${shortWallet(ref)} · Dual-Engine LMSR Binary & 0–100 Attention Markets on Solana`
       : 'Dual-Engine LMSR Binary & 0–100 Attention Index Markets on Solana');
 
-  const genericHost = req.headers.get('host') || req.nextUrl.host;
+  const genericHost = requestHost(req);
 
-  return new ImageResponse(
+  // Satori needs the local fonts (ImageResponse's own font loading is what
+  // 500s on Vercel), so the generic card renders through the same pipeline.
+  let genericFonts: Awaited<ReturnType<typeof loadAssets>>['fonts'] | null = null;
+  try {
+    genericFonts = (await loadAssets()).fonts;
+  } catch {
+    genericFonts = null;
+  }
+
+  return renderCard(
     (
       <div
         style={{
@@ -698,6 +719,8 @@ export async function GET(req: NextRequest) {
         </div>
       </div>
     ),
+    genericFonts ?? [],
+    { 'Cache-Control': 'public, max-age=0, s-maxage=10' },
     { width: WIDTH, height: HEIGHT }
   );
 }
