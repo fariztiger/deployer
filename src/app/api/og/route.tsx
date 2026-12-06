@@ -165,8 +165,11 @@ function parseOdds(description: string) {
 async function renderCard(
   element: React.ReactElement,
   fonts: Awaited<ReturnType<typeof loadAssets>>['fonts'],
-  headers: Record<string, string>
+  headers: Record<string, string>,
+  // Icon renders are 240x240; cards are 1200x630.
+  size: { width: number; height: number } = { width: WIDTH, height: HEIGHT }
 ): Promise<Response> {
+  const { width, height } = size;
   try {
     const [{ default: satori }, { default: sharp }] = await Promise.all([
       import('satori'),
@@ -174,8 +177,8 @@ async function renderCard(
     ]);
 
     const svg = await satori(element, {
-      width: WIDTH,
-      height: HEIGHT,
+      width,
+      height,
       fonts: fonts.map((f) => ({
         name: f.name,
         data: f.data,
@@ -195,11 +198,11 @@ async function renderCard(
       headers: { ...headers, 'Content-Type': 'image/png' },
     });
   } catch {
-    // Fall back to ImageResponse so the card still renders even if the
+    // Fall back to ImageResponse so an image still renders even if the
     // optimiser is unavailable in a given runtime.
     return new ImageResponse(element, {
-      width: WIDTH,
-      height: HEIGHT,
+      width,
+      height,
       fonts,
       headers,
     });
@@ -459,7 +462,7 @@ async function renderIcon() {
     readFile(assetPath('og-space-grotesk-700.ttf')),
   ]);
 
-  return new ImageResponse(
+  return renderCard(
     (
       <div
         style={{
@@ -503,17 +506,12 @@ async function renderIcon() {
         </div>
       </div>
     ),
+    [{ name: 'Space Grotesk', data: bold, weight: 700 as const, style: 'normal' as const }],
     {
-      width: 240,
-      height: 240,
-      fonts: [
-        { name: 'Space Grotesk', data: bold, weight: 700 as const, style: 'normal' as const },
-      ],
-      headers: {
-        // Icons never change; let the CDN hold them for a day.
-        'Cache-Control': 'public, max-age=86400, s-maxage=86400, immutable',
-      },
-    }
+      // Icons never change; let the CDN hold them for a day.
+      'Cache-Control': 'public, max-age=86400, s-maxage=86400, immutable',
+    },
+    { width: 240, height: 240 }
   );
 }
 
