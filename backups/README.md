@@ -10,7 +10,8 @@ Created before wiring real Solscan data into the pump.fun safety gates.
 | Commit | `cd401de` |
 | Git tag | `pre-gate-fix` |
 | Backup branch | `backup/pre-gate-fix` |
-| Production deployment (`tsp.sp`) | `dpl_GkuwwLPYpeE5wAYooeGESx9PFL4s` |
+| Production deployment (`tsp.sp`), pre-gate-fix | `dpl_GkuwwLPYpeE5wAYooeGESx9PFL4s` |
+| Production deployment (`tsp.sp`), gate-fix live | `dpl_3wJJKY2CW1XD7CcSZREbZLR4aAab` |
 | Production URL | https://tspsp.vercel.app |
 | Deploy status at baseline | READY, promoted, `aliasAssigned` set |
 
@@ -52,6 +53,7 @@ The previous deployment is still retained by Vercel. Redeploy it:
 
 ```
 create_deployment with deployment_id = dpl_GkuwwLPYpeE5wAYooeGESx9PFL4s
+(gate-fix live deployment is dpl_3wJJKY2CW1XD7CcSZREbZLR4aAab)
 ```
 
 Or in the dashboard: Deployments → `dpl_GkuwwLP…` → "Promote to Production".
