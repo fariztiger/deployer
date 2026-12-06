@@ -1,7 +1,13 @@
+import { getSiteOrigin } from './siteOrigin';
+
 export const TREASURY_WALLET = 'FiS6qMJDStCdmYFA1cAJLyJzyktkknDNLx62sAfNgLLT';
 export const CROWDFUND_TARGET_SOL = 1000;
-export const SOVEREIGN_PREDICT_URL =
-  process.env.NEXT_PUBLIC_SITE_URL || 'https://tsp-sp.vercel.app';
+/**
+ * Kept for backwards compatibility. Derives from getSiteOrigin() so there is no
+ * hardcoded domain anywhere: changing NEXT_PUBLIC_SITE_URL (or the Vercel
+ * project domain) now updates every Blink link and icon automatically.
+ */
+export const SOVEREIGN_PREDICT_URL = getSiteOrigin();
 export const SOVEREIGN_SCREENER_URL = 'https://sovereign-screener.vercel.app';
 export const SOLANA_MEMO_PROGRAM_ID = 'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr';
 

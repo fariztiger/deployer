@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { ComputeBudgetProgram, Connection, PublicKey, Transaction } from '@solana/web3.js';
 import { swapAtaInstructions } from '@/lib/swapAtas';
 import { PmAmmClient, SwapDirection, CU } from '@pm-amm/sdk';
-import { RPC_ENDPOINTS, SOVEREIGN_PREDICT_URL } from '@/lib/constants';
+import { RPC_ENDPOINTS } from '@/lib/constants';
+import { getSiteOrigin } from '@/lib/siteOrigin';
 import {
   PM_AMM_DEVNET_MUSDC_MINT,
   PM_AMM_MAINNET_USDC_MINT,
@@ -14,6 +15,29 @@ import {
 } from '@/lib/pmAmmHelpers';
 
 export const dynamic = 'force-dynamic';
+
+/**
+ * Blink clients want a SQUARE icon. The odds card is 1200x630, which gets
+ * letterboxed or cropped in most wallets, so the action advertises the square
+ * variant and the card stays available for link previews.
+ */
+function blinkSquareIcon(origin: string): string {
+  return `${origin}/api/og?kind=icon`;
+}
+
+/**
+ * Absolute origin for everything a Blink client has to call. Prefer the host
+ * that actually served this request so the card, the icon and the action
+ * links can never point at a different deployment than the one being read.
+ */
+function resolveOrigin(req: NextRequest): string {
+  const host = req.headers.get('x-forwarded-host') || req.headers.get('host');
+  if (host) {
+    const proto = req.headers.get('x-forwarded-proto') || req.nextUrl.protocol.replace(':', '');
+    return `${proto}://${host}`;
+  }
+  return getSiteOrigin();
+}
 
 function buildActionHeaders(cluster: 'devnet' | 'mainnet-beta'): Record<string, string> {
   return {
@@ -75,6 +99,7 @@ export async function GET(req: NextRequest) {
   const requestedMarket = req.nextUrl.searchParams.get('market')?.trim() || null;
 
   try {
+    const origin = resolveOrigin(req);
     const conn = getClusterConnection(cluster);
     const mint = cluster === 'devnet' ? PM_AMM_DEVNET_MUSDC_MINT : PM_AMM_MAINNET_USDC_MINT;
     const client = PmAmmClient.readOnly(conn, PM_AMM_PROGRAM_ID, mint);
@@ -84,7 +109,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json(
         {
           type: 'action',
-          icon: `${SOVEREIGN_PREDICT_URL}/images/logo-square.png`,
+          icon: blinkSquareIcon(origin),
           title: 'Sovereign Predict · $PREDICT pm-AMM (Devnet)',
           description:
             'No active open pm-AMM markets found right now. Create a permissionless market on Sovereign Predict!',
@@ -100,11 +125,12 @@ export async function GET(req: NextRequest) {
     const noPct = (decoded.noPrice * 100).toFixed(1);
     const marketParam = encodeURIComponent(decoded.publicKey);
     const unit = cluster === 'devnet' ? 'mUSDC' : 'USDC';
+    const actionBase = `${origin}/api/actions/pm-amm?cluster=${cluster}&market=${marketParam}`;
 
     return NextResponse.json(
       {
         type: 'action',
-        icon: `${SOVEREIGN_PREDICT_URL}/api/og?tier=architect`,
+        icon: blinkSquareIcon(origin),
         title: `${decoded.name} (${yesPct}% YES)`,
         description: `Trade live on-chain via $PREDICT Dynamic pm-AMM (${cluster.toUpperCase()}). Current odds: ${yesPct}% YES / ${noPct}% NO · Pool TVL: $${decoded.poolValueUsdc.toFixed(2)} ${unit} · Uniform LVR invariant.`,
         label: `Trade ${unit}`,
@@ -113,22 +139,22 @@ export async function GET(req: NextRequest) {
             {
               type: 'transaction',
               label: `Buy YES · 5 ${unit}`,
-              href: `/api/actions/pm-amm?cluster=${cluster}&market=${marketParam}&side=yes&amount=5`,
+              href: `${actionBase}&side=yes&amount=5`,
             },
             {
               type: 'transaction',
               label: `Buy YES · 25 ${unit}`,
-              href: `/api/actions/pm-amm?cluster=${cluster}&market=${marketParam}&side=yes&amount=25`,
+              href: `${actionBase}&side=yes&amount=25`,
             },
             {
               type: 'transaction',
               label: `Buy NO · 5 ${unit}`,
-              href: `/api/actions/pm-amm?cluster=${cluster}&market=${marketParam}&side=no&amount=5`,
+              href: `${actionBase}&side=no&amount=5`,
             },
             {
               type: 'transaction',
               label: `Buy YES (Custom ${unit})`,
-              href: `/api/actions/pm-amm?cluster=${cluster}&market=${marketParam}&side=yes&amount={amount}`,
+              href: `${actionBase}&side=yes&amount={amount}`,
               parameters: [
                 {
                   name: 'amount',
@@ -146,10 +172,11 @@ export async function GET(req: NextRequest) {
   } catch (err) {
     // A Blink client should still render a card if the RPC proxy is blocked or
     // rate-limited, instead of showing a raw 500 error.
+    const origin = resolveOrigin(req);
     return NextResponse.json(
       {
         type: 'action',
-        icon: `${SOVEREIGN_PREDICT_URL}/images/logo-square.png`,
+        icon: blinkSquareIcon(origin),
         title: 'Sovereign Predict · $PREDICT pm-AMM',
         description: `Live Devnet RPC is temporarily unreachable (${err instanceof Error ? err.message : 'network error'}). Open the terminal to trade in one tap or retry in a moment.`,
         label: 'Open Terminal',
@@ -159,7 +186,7 @@ export async function GET(req: NextRequest) {
             {
               type: 'external-link',
               label: 'Open Sovereign Predict',
-              href: `${SOVEREIGN_PREDICT_URL}/`,
+              href: `${origin}/`,
             },
           ],
         },
