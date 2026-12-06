@@ -2188,6 +2188,14 @@ export function TradingTerminal() {
                                   {ev.failedGateCount} fail
                                 </span>
                               )}
+                              {ev.token.top10Source === 'enriched' && (
+                                <span
+                                  className="shrink-0 rounded bg-[#00F0FF]/15 px-1 py-0.5 font-mono text-[8px] font-bold text-[#00F0FF]"
+                                  title="Top-10 holders measured on-chain via Solscan"
+                                >
+                                  measured
+                                </span>
+                              )}
                             </span>
                             <span className="block truncate text-[10px] text-slate-400">
                               {ev.token.name} · {ev.token.bondingCurvePct.toFixed(0)}% curve
