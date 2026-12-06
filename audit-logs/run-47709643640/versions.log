@@ -1,0 +1,9 @@
+date_utc=2026-12-06T22:22:31Z
+git_sha=d5b407b6dbb83272e7dcd5b767270d5fd64786f1
+info: This is the version for the rustup toolchain manager, not the rustc compiler.
+info: the currently active `rustc` version is `rustc 1.100.1 (20ddd0171 2026-11-25)`
+rustup=rustup 1.29.3 (edbc831ce 2026-11-02)
+rustc 1.100.1 (20ddd0171 2026-11-25)
+cargo 1.100.1 (3acc79c0c 2026-11-05)
+clippy 0.1.100 (20ddd01716 2026-11-25)
+rustfmt 1.11.0-stable (20ddd01716 2026-11-25)

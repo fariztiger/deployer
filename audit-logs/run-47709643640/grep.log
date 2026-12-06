@@ -1,0 +1,214 @@
+programs/pm_amm/src/pm_math.rs:406:    let a_lo = (a & 0xFFFF_FFFF_FFFF) as u64;
+programs/pm_amm/src/pm_math.rs:408:    let b_lo = (b & 0xFFFF_FFFF_FFFF) as u64;
+programs/pm_amm/src/pm_math.rs:411:    let ll = (a_lo as i128) * (b_lo as i128); // u64 * u64 fits i128
+programs/pm_amm/src/pm_math.rs:412:    let lh = (a_lo as i128) * b_hi;
+programs/pm_amm/src/pm_math.rs:413:    let hl = a_hi * (b_lo as i128);
+programs/pm_amm/src/pm_math.rs:723:        assert_close("exp(0)", exp_fixed(ZERO).unwrap(), 1.0, 1e-10);
+programs/pm_amm/src/pm_math.rs:724:        assert_close("exp(1)", exp_fixed(ONE).unwrap(), std::f64::consts::E, 1e-8);
+programs/pm_amm/src/pm_math.rs:727:            exp_fixed(f(-1.0)).unwrap(),
+programs/pm_amm/src/pm_math.rs:733:            exp_fixed(f(2.0)).unwrap(),
+programs/pm_amm/src/pm_math.rs:739:            exp_fixed(f(-2.0)).unwrap(),
+programs/pm_amm/src/pm_math.rs:745:            exp_fixed(f(-5.0)).unwrap(),
+programs/pm_amm/src/pm_math.rs:749:        assert_close("exp(5)", exp_fixed(f(5.0)).unwrap(), 148.413159102577, 1e-2);
+programs/pm_amm/src/pm_math.rs:750:        assert_close("exp(-10)", exp_fixed(f(-10.0)).unwrap(), 0.0000453999, 1e-7);
+programs/pm_amm/src/pm_math.rs:752:        let e10: f64 = exp_fixed(f(10.0)).unwrap().to_num();
+programs/pm_amm/src/pm_math.rs:756:        assert_close("exp(-30)", exp_fixed(f(-30.0)).unwrap(), 0.0, 1e-10);
+programs/pm_amm/src/pm_math.rs:757:        assert_close("exp(-100)", exp_fixed(f(-100.0)).unwrap(), 0.0, 1e-10);
+programs/pm_amm/src/pm_math.rs:764:        assert_close("sqrt(1)", sqrt_fixed(ONE).unwrap(), 1.0, 1e-12);
+programs/pm_amm/src/pm_math.rs:765:        assert_close("sqrt(4)", sqrt_fixed(f(4.0)).unwrap(), 2.0, 1e-12);
+programs/pm_amm/src/pm_math.rs:768:            sqrt_fixed(f(2.0)).unwrap(),
+programs/pm_amm/src/pm_math.rs:772:        assert_close("sqrt(0.25)", sqrt_fixed(f(0.25)).unwrap(), 0.5, 1e-12);
+programs/pm_amm/src/pm_math.rs:773:        assert_close("sqrt(0.01)", sqrt_fixed(f(0.01)).unwrap(), 0.1, 1e-12);
+programs/pm_amm/src/pm_math.rs:776:            sqrt_fixed(f(86400.0)).unwrap(),
+programs/pm_amm/src/pm_math.rs:782:            sqrt_fixed(f(604800.0)).unwrap(),
+programs/pm_amm/src/pm_math.rs:787:        assert_close("sqrt(1e6)", sqrt_fixed(f(1e6)).unwrap(), 1000.0, 1e-6);
+programs/pm_amm/src/pm_math.rs:788:        assert_close("sqrt(1e8)", sqrt_fixed(f(1e8)).unwrap(), 10000.0, 1e-4);
+programs/pm_amm/src/pm_math.rs:789:        assert_close("sqrt(1e10)", sqrt_fixed(f(1e10)).unwrap(), 100000.0, 1e-2);
+programs/pm_amm/src/pm_math.rs:794:        assert_close("ln(1)", ln_fixed(ONE).unwrap(), 0.0, 1e-10);
+programs/pm_amm/src/pm_math.rs:797:            ln_fixed(f(std::f64::consts::E)).unwrap(),
+programs/pm_amm/src/pm_math.rs:801:        assert_close("ln(2)", ln_fixed(f(2.0)).unwrap(), 0.693147180559945, 1e-10);
+programs/pm_amm/src/pm_math.rs:804:            ln_fixed(f(0.5)).unwrap(),
+programs/pm_amm/src/pm_math.rs:810:            ln_fixed(f(10.0)).unwrap(),
+programs/pm_amm/src/pm_math.rs:816:            ln_fixed(f(0.01)).unwrap(),
+programs/pm_amm/src/pm_math.rs:822:            ln_fixed(f(100.0)).unwrap(),
+programs/pm_amm/src/pm_math.rs:827:        assert_close("ln(1e6)", ln_fixed(f(1e6)).unwrap(), 13.815510557964, 1e-4);
+programs/pm_amm/src/pm_math.rs:830:            ln_fixed(f(0.0001)).unwrap(),
+programs/pm_amm/src/pm_math.rs:860:                phi_fixed(f(z)).unwrap(),
+programs/pm_amm/src/pm_math.rs:867:            let pos: f64 = phi_fixed(f(z)).unwrap().to_num();
+programs/pm_amm/src/pm_math.rs:868:            let neg: f64 = phi_fixed(f(-z)).unwrap().to_num();
+programs/pm_amm/src/pm_math.rs:872:        assert_close("phi(10)", phi_fixed(f(10.0)).unwrap(), 0.0, 1e-10);
+programs/pm_amm/src/pm_math.rs:873:        assert_close("phi(-10)", phi_fixed(f(-10.0)).unwrap(), 0.0, 1e-10);
+programs/pm_amm/src/pm_math.rs:893:                capital_phi_fixed(f(z)).unwrap(),
+programs/pm_amm/src/pm_math.rs:901:                (capital_phi_fixed(f(z)).unwrap() + capital_phi_fixed(f(-z)).unwrap()).to_num();
+programs/pm_amm/src/pm_math.rs:908:        assert_close("Phi(10)", capital_phi_fixed(f(10.0)).unwrap(), 1.0, 1e-10);
+programs/pm_amm/src/pm_math.rs:909:        assert_close("Phi(-10)", capital_phi_fixed(f(-10.0)).unwrap(), 0.0, 1e-10);
+programs/pm_amm/src/pm_math.rs:910:        assert_close("Phi(100)", capital_phi_fixed(f(100.0)).unwrap(), 1.0, 1e-10);
+programs/pm_amm/src/pm_math.rs:913:            capital_phi_fixed(f(-100.0)).unwrap(),
+programs/pm_amm/src/pm_math.rs:937:                capital_phi_inv_fixed(f(p)).unwrap(),
+programs/pm_amm/src/pm_math.rs:948:            let z = capital_phi_inv_fixed(f(p)).unwrap();
+programs/pm_amm/src/pm_math.rs:949:            let rt: f64 = capital_phi_fixed(z).unwrap().to_num();
+programs/pm_amm/src/pm_math.rs:960:        assert_close("erf(0)", erf_fixed(ZERO).unwrap(), 0.0, 1e-7);
+programs/pm_amm/src/pm_math.rs:963:            erf_fixed(f(0.5)).unwrap(),
+programs/pm_amm/src/pm_math.rs:967:        assert_close("erf(1)", erf_fixed(ONE).unwrap(), 0.842700792949715, 1e-6);
+programs/pm_amm/src/pm_math.rs:970:            erf_fixed(f(-1.0)).unwrap(),
+programs/pm_amm/src/pm_math.rs:976:            erf_fixed(f(2.0)).unwrap(),
+programs/pm_amm/src/pm_math.rs:982:            erf_fixed(f(3.0)).unwrap(),
+programs/pm_amm/src/pm_math.rs:1009:            let (x, y) = reserves_from_price(f(p), l).unwrap();
+programs/pm_amm/src/pm_math.rs:1028:            let (x_lo, y_lo) = reserves_from_price(f(p), l).unwrap();
+programs/pm_amm/src/pm_math.rs:1029:            let (x_hi, y_hi) = reserves_from_price(f(1.0 - p), l).unwrap();
+programs/pm_amm/src/pm_math.rs:1052:            let (x, y) = reserves_from_price(f(p), l).unwrap();
+programs/pm_amm/src/pm_math.rs:1053:            let u: f64 = capital_phi_inv_fixed(f(p)).unwrap().to_num();
+programs/pm_amm/src/pm_math.rs:1071:            let (x, y) = reserves_from_price(f(p), l).unwrap();
+programs/pm_amm/src/pm_math.rs:1072:            let inv: f64 = invariant_value(x, y, l).unwrap().to_num();
+programs/pm_amm/src/pm_math.rs:1081:                let (x, y) = reserves_from_price(f(p), f(lv)).unwrap();
+programs/pm_amm/src/pm_math.rs:1082:                let inv: f64 = invariant_value(x, y, f(lv)).unwrap().to_num();
+programs/pm_amm/src/pm_math.rs:1096:            let (x, y) = reserves_from_price(f(p), l).unwrap();
+programs/pm_amm/src/pm_math.rs:1097:            let p_rt: f64 = price_from_reserves(x, y, l).unwrap().to_num();
+programs/pm_amm/src/pm_math.rs:1128:            let v: f64 = pool_value(f(p), l).unwrap().to_num();
+programs/pm_amm/src/pm_math.rs:1136:            let v1: f64 = pool_value(f(p), l).unwrap().to_num();
+programs/pm_amm/src/pm_math.rs:1137:            let v2: f64 = pool_value(f(1.0 - p), l).unwrap().to_num();
+programs/pm_amm/src/pm_math.rs:1145:        let v_max: f64 = pool_value(HALF, l).unwrap().to_num();
+programs/pm_amm/src/pm_math.rs:1147:            let v: f64 = pool_value(f(p), l).unwrap().to_num();
+programs/pm_amm/src/pm_math.rs:1159:        let (x, y) = reserves_from_price(HALF, l).unwrap();
+programs/pm_amm/src/pm_math.rs:1169:            let r = compute_swap_output(x, y, l, f(delta), SwapSide::Usdc, SwapSide::Yes).unwrap();
+programs/pm_amm/src/pm_math.rs:1181:            let inv: f64 = invariant_value(r.x_new, r.y_new, l).unwrap().to_num();
+programs/pm_amm/src/pm_math.rs:1189:        let (x, y) = reserves_from_price(HALF, l).unwrap();
+programs/pm_amm/src/pm_math.rs:1190:        let r = compute_swap_output(x, y, l, f(100.0), SwapSide::Usdc, SwapSide::No).unwrap();
+programs/pm_amm/src/pm_math.rs:1194:        let r_yes = compute_swap_output(x, y, l, f(100.0), SwapSide::Usdc, SwapSide::Yes).unwrap();
+programs/pm_amm/src/pm_math.rs:1208:        let (x, y) = reserves_from_price(HALF, l).unwrap();
+programs/pm_amm/src/pm_math.rs:1209:        let r = compute_swap_output(x, y, l, f(50.0), SwapSide::Yes, SwapSide::Usdc).unwrap();
+programs/pm_amm/src/pm_math.rs:1220:        let (x, y) = reserves_from_price(HALF, l).unwrap();
+programs/pm_amm/src/pm_math.rs:1221:        let r = compute_swap_output(x, y, l, f(50.0), SwapSide::No, SwapSide::Usdc).unwrap();
+programs/pm_amm/src/pm_math.rs:1232:        let (x, y) = reserves_from_price(HALF, l).unwrap();
+programs/pm_amm/src/pm_math.rs:1233:        let r = compute_swap_output(x, y, l, f(50.0), SwapSide::Yes, SwapSide::No).unwrap();
+programs/pm_amm/src/pm_math.rs:1240:        let inv: f64 = invariant_value(r.x_new, r.y_new, l).unwrap().to_num();
+programs/pm_amm/src/pm_math.rs:1247:        let (x, y) = reserves_from_price(HALF, l).unwrap();
+programs/pm_amm/src/pm_math.rs:1248:        let r = compute_swap_output(x, y, l, f(50.0), SwapSide::No, SwapSide::Yes).unwrap();
+programs/pm_amm/src/pm_math.rs:1255:        let inv: f64 = invariant_value(r.x_new, r.y_new, l).unwrap().to_num();
+programs/pm_amm/src/pm_math.rs:1266:        let (x, y) = reserves_from_price(HALF, l).unwrap();
+programs/pm_amm/src/pm_math.rs:1267:        let r1 = compute_swap_output(x, y, l, f(10.0), SwapSide::Usdc, SwapSide::Yes).unwrap();
+programs/pm_amm/src/pm_math.rs:1276:        .unwrap();
+programs/pm_amm/src/pm_math.rs:1285:        let (x, y) = reserves_from_price(HALF, l).unwrap();
+programs/pm_amm/src/pm_math.rs:1286:        let r1 = compute_swap_output(x, y, l, f(10.0), SwapSide::Usdc, SwapSide::No).unwrap();
+programs/pm_amm/src/pm_math.rs:1295:        .unwrap();
+programs/pm_amm/src/pm_math.rs:1304:        let (x, y) = reserves_from_price(HALF, l).unwrap();
+programs/pm_amm/src/pm_math.rs:1305:        let r1 = compute_swap_output(x, y, l, f(10.0), SwapSide::Yes, SwapSide::No).unwrap();
+programs/pm_amm/src/pm_math.rs:1314:        .unwrap();
+programs/pm_amm/src/pm_math.rs:1328:        let (x, y) = reserves_from_price(f(0.2), l).unwrap();
+programs/pm_amm/src/pm_math.rs:1329:        let r = compute_swap_output(x, y, l, f(50.0), SwapSide::Usdc, SwapSide::Yes).unwrap();
+programs/pm_amm/src/pm_math.rs:1332:        let inv: f64 = invariant_value(r.x_new, r.y_new, l).unwrap().to_num();
+programs/pm_amm/src/pm_math.rs:1336:        let (x, y) = reserves_from_price(f(0.8), l).unwrap();
+programs/pm_amm/src/pm_math.rs:1337:        let r = compute_swap_output(x, y, l, f(50.0), SwapSide::Usdc, SwapSide::Yes).unwrap();
+programs/pm_amm/src/pm_math.rs:1340:        let inv: f64 = invariant_value(r.x_new, r.y_new, l).unwrap().to_num();
+programs/pm_amm/src/pm_math.rs:1352:        let l7d = l_effective(l0, 604800).unwrap(); // 7 days
+programs/pm_amm/src/pm_math.rs:1355:        let l1d = l_effective(l0, 86400).unwrap(); // 1 day
+programs/pm_amm/src/pm_math.rs:1370:        let l0 = suggest_l_zero_for_budget(1000, 604800).unwrap();
+programs/pm_amm/src/pm_math.rs:1374:        let l_eff = l_effective(l0, 604800).unwrap();
+programs/pm_amm/src/pm_math.rs:1378:        let v: f64 = pool_value(HALF, l_eff).unwrap().to_num();
+programs/pm_amm/src/pm_math.rs:1396:            let l0 = suggest_l_zero_for_max_reserve(budget, dur, p).unwrap();
+programs/pm_amm/src/pm_math.rs:1397:            let l_eff = l_effective(l0, dur).unwrap();
+programs/pm_amm/src/pm_math.rs:1398:            let (x, y) = reserves_from_price(p, l_eff).unwrap();
+programs/pm_amm/src/pm_math.rs:1411:            .unwrap()
+programs/pm_amm/src/pm_math.rs:1413:        let l0_v: f64 = suggest_l_zero_for_budget(budget, dur).unwrap().to_num();
+programs/pm_amm/src/pm_math.rs:1428:        let l_eff = l_effective(f(10.0), remaining).unwrap();
+programs/pm_amm/src/pm_math.rs:1432:            let v: f64 = pool_value(f(p), l_eff).unwrap().to_num();
+programs/pm_amm/src/pm_math.rs:1450:        let (mut x, mut y) = reserves_from_price(HALF, l).unwrap();
+programs/pm_amm/src/pm_math.rs:1475:        let inv: f64 = invariant_value(x, y, l).unwrap().to_num();
+programs/pm_amm/src/pm_math.rs:1487:        let (x, y) = reserves_from_price(HALF, l_small).unwrap();
+programs/pm_amm/src/pm_math.rs:1488:        let v: f64 = pool_value(HALF, l_small).unwrap().to_num();
+programs/pm_amm/src/pm_math.rs:1490:        let inv: f64 = invariant_value(x, y, l_small).unwrap().to_num();
+programs/pm_amm/src/pm_math.rs:1495:        let (x, y) = reserves_from_price(HALF, l_large).unwrap();
+programs/pm_amm/src/pm_math.rs:1496:        let v: f64 = pool_value(HALF, l_large).unwrap().to_num();
+programs/pm_amm/src/pm_math.rs:1498:        let inv: f64 = invariant_value(x, y, l_large).unwrap().to_num();
+programs/pm_amm/src/pm_math.rs:1513:            let (x_ref, y_ref) = reserves_from_price(p, l).unwrap();
+programs/pm_amm/src/pm_math.rs:1517:            let x_found = find_x_from_y(y_ref, l).unwrap();
+programs/pm_amm/src/pm_math.rs:1532:            let y_found = find_y_from_x(x_ref, l).unwrap();
+programs/pm_amm/src/pm_math.rs:1551:        let (x, y) = reserves_from_price(f(0.6), l_eff).unwrap();
+programs/pm_amm/src/pm_math.rs:1564:            let result = compute_swap_output(x, y, l_eff, delta, side_in, side_out).unwrap();
+programs/pm_amm/src/pm_math.rs:1574:                .unwrap()
+programs/pm_amm/src/pm_math.rs:1589:        let (x, y) = reserves_from_price(f(0.5), l_eff).unwrap();
+programs/pm_amm/src/pm_math.rs:1593:            compute_swap_output(x, y, l_eff, large_delta, SwapSide::Usdc, SwapSide::Yes).unwrap();
+programs/pm_amm/src/pm_math.rs:1605:            .unwrap()
+programs/pm_amm/src/state.rs:37:    // AMM params — Q64.64 stored as u128
+programs/pm_amm/src/state.rs:131:        I80F48::from_bits(self.l_zero as i128)
+programs/pm_amm/src/state.rs:134:        self.l_zero = v.to_bits() as u128;
+programs/pm_amm/src/state.rs:138:        I80F48::from_bits(self.reserve_yes as i128)
+programs/pm_amm/src/state.rs:141:        self.reserve_yes = v.to_bits() as u128;
+programs/pm_amm/src/state.rs:145:        I80F48::from_bits(self.reserve_no as i128)
+programs/pm_amm/src/state.rs:148:        self.reserve_no = v.to_bits() as u128;
+programs/pm_amm/src/state.rs:152:        I80F48::from_bits(self.cum_yes_per_share as i128)
+programs/pm_amm/src/state.rs:155:        self.cum_yes_per_share = v.to_bits() as u128;
+programs/pm_amm/src/state.rs:159:        I80F48::from_bits(self.cum_no_per_share as i128)
+programs/pm_amm/src/state.rs:162:        self.cum_no_per_share = v.to_bits() as u128;
+programs/pm_amm/src/state.rs:166:        I80F48::from_bits(self.total_lp_shares as i128)
+programs/pm_amm/src/state.rs:169:        self.total_lp_shares = v.to_bits() as u128;
+programs/pm_amm/src/state.rs:518:        let raw = (self.yes_total as u128)
+programs/pm_amm/src/state.rs:520:            .checked_div(total as u128)
+programs/pm_amm/src/state.rs:521:            .unwrap_or(5000) as u64;
+programs/pm_amm/src/state.rs:655:        ((self.leg_totals[i] as u128).saturating_mul(10_000) / total as u128) as u16
+programs/pm_amm/src/state.rs:840:        ((self.yes_total as u128) * 10_000 / (total as u128)) as u64
+programs/pm_amm/src/state.rs:857:        (self.lp_bps as u64).min(favourite) as u16
+programs/pm_amm/src/state.rs:909:    ((pool as u128) * (stake as u128) / (winning_total as u128)) as u64
+programs/pm_amm/src/state.rs:1424:        let l0 = crate::pm_math::suggest_l_zero_for_max_reserve(deposit, secs, price).unwrap();
+programs/pm_amm/src/state.rs:1425:        let l_eff = crate::pm_math::l_effective(l0, secs).unwrap();
+programs/pm_amm/src/state.rs:1426:        crate::pm_math::reserves_from_price(price, l_eff).unwrap()
+programs/pm_amm/src/state.rs:1480:        let s = shares_for_l_zero_increment(f(50e6), f(1_000.0), f(1_000.0)).unwrap();
+programs/pm_amm/src/state.rs:1484:        let s = shares_for_l_zero_increment(total, l0, inc).unwrap();
+programs/pm_amm/src/state.rs:1493:        let big = shares_for_l_zero_increment(f(4e23), f(1e10), f(1e9)).unwrap();
+programs/pm_amm/src/state.rs:1533:            let yes = total * yes_bps as u64 / 10_000;
+programs/pm_amm/src/state.rs:1535:            let lp = total * v.effective_lp_bps() as u64 / 10_000;
+programs/pm_amm/src/accrual.rs:217:        let l_eff = pm_math::l_effective(l_zero_fixed, end_ts - now).unwrap();
+programs/pm_amm/src/accrual.rs:218:        let (x, y) = pm_math::reserves_from_price(I80F48::from_num(price), l_eff).unwrap();
+programs/pm_amm/src/accrual.rs:264:        let result = compute_accrual(&market, now).unwrap();
+programs/pm_amm/src/accrual.rs:277:            .unwrap()
+programs/pm_amm/src/accrual.rs:280:            .unwrap()
+programs/pm_amm/src/accrual.rs:300:        let r1 = compute_accrual(&market, now).unwrap();
+programs/pm_amm/src/accrual.rs:304:        let r2 = compute_accrual(&market, now).unwrap();
+programs/pm_amm/src/accrual.rs:319:            pm_math::l_effective(market.l_zero_fixed(), end - start).unwrap(),
+programs/pm_amm/src/accrual.rs:321:        .unwrap()
+programs/pm_amm/src/accrual.rs:332:            let result = compute_accrual(&market, now as i64).unwrap();
+programs/pm_amm/src/accrual.rs:358:            let result = compute_accrual(&market, now).unwrap();
+programs/pm_amm/src/accrual.rs:360:            let l_eff_new = pm_math::l_effective(market.l_zero_fixed(), end - now).unwrap();
+programs/pm_amm/src/accrual.rs:366:            .unwrap()
+programs/pm_amm/src/accrual.rs:386:            let result = compute_accrual(&market, now).unwrap();
+programs/pm_amm/src/accrual.rs:388:            let l_eff_new = pm_math::l_effective(market.l_zero_fixed(), end - now).unwrap();
+programs/pm_amm/src/accrual.rs:391:                    .unwrap()
+programs/pm_amm/src/accrual.rs:411:        let result = compute_accrual(&market, end).unwrap();
+programs/pm_amm/src/accrual.rs:434:            let result = compute_accrual(&market, now).unwrap();
+programs/pm_amm/src/accrual.rs:451:        let result = compute_accrual(&market, now).unwrap();
+programs/pm_amm/src/accrual.rs:471:        let result = compute_accrual(&market, now).unwrap();
+programs/pm_amm/src/accrual.rs:531:        let result = compute_accrual(&market, end + 86400 * 7).unwrap();
+programs/pm_amm/src/accrual.rs:555:        let r1 = compute_accrual(&market, 86400).unwrap();
+programs/pm_amm/src/accrual.rs:574:        let r2 = compute_accrual(&market, 86400 * 2).unwrap();
+programs/pm_amm/src/accrual.rs:601:        let result = compute_accrual(&market, 86400).unwrap();
+programs/pm_amm/src/accrual.rs:626:        let result = compute_accrual(&market, 86400).unwrap();
+programs/pm_amm/src/accrual.rs:654:        let result = compute_accrual(&market, 86400).unwrap();
+programs/pm_amm/src/instructions/deposit_liquidity.rs:168:    let old_shares = I80F48::from_bits(lp.shares as i128);
+programs/pm_amm/src/instructions/deposit_liquidity.rs:175:        let old_cp_yes = I80F48::from_bits(lp.yes_per_share_checkpoint as i128);
+programs/pm_amm/src/instructions/deposit_liquidity.rs:176:        let old_cp_no = I80F48::from_bits(lp.no_per_share_checkpoint as i128);
+programs/pm_amm/src/instructions/deposit_liquidity.rs:179:        lp.yes_per_share_checkpoint = new_cp_yes.to_bits() as u128;
+programs/pm_amm/src/instructions/deposit_liquidity.rs:180:        lp.no_per_share_checkpoint = new_cp_no.to_bits() as u128;
+programs/pm_amm/src/instructions/deposit_liquidity.rs:187:    lp.shares = (old_shares + new_shares).to_bits() as u128;
+programs/pm_amm/src/instructions/claim_lp_residuals.rs:64:        let shares = I80F48::from_bits(lp.shares as i128);
+programs/pm_amm/src/instructions/claim_lp_residuals.rs:65:        let cp_yes = I80F48::from_bits(lp.yes_per_share_checkpoint as i128);
+programs/pm_amm/src/instructions/claim_lp_residuals.rs:66:        let cp_no = I80F48::from_bits(lp.no_per_share_checkpoint as i128);
+programs/pm_amm/src/instructions/vault/claim_committer.rs:91:    lp.shares = I80F48::from_num(total).to_bits() as u128;
+programs/pm_amm/src/instructions/vault/claim_committer.rs:98:    let pro_rata = |x: u64| ((x as u128) * (total as u128) / (vault.total() as u128)) as u64;
+programs/pm_amm/src/instructions/bet/settle_bet_vault.rs:126:        I80F48::from_bits(lp.shares as i128),
+programs/pm_amm/src/instructions/bet/settle_bet_vault.rs:127:        I80F48::from_bits(lp.yes_per_share_checkpoint as i128),
+programs/pm_amm/src/instructions/bet/settle_bet_vault.rs:128:        I80F48::from_bits(lp.no_per_share_checkpoint as i128),
+programs/pm_amm/src/instructions/bet/void_bet_vault.rs:119:        I80F48::from_bits(lp.shares as i128),
+programs/pm_amm/src/instructions/bet/void_bet_vault.rs:120:        I80F48::from_bits(lp.yes_per_share_checkpoint as i128),
+programs/pm_amm/src/instructions/bet/void_bet_vault.rs:121:        I80F48::from_bits(lp.no_per_share_checkpoint as i128),
+programs/pm_amm/src/instructions/bet/launch_bet_vault.rs:129:    let lp_amount = ((v.total() as u128) * (effective_lp_bps as u128) / 10_000) as u64;
+programs/pm_amm/src/instructions/bet/launch_bet_vault.rs:232:    lp.shares = I80F48::from_num(lp_amount).to_bits() as u128;
+programs/pm_amm/src/instructions/swap.rs:31:    ((amount as u128) * (SWAP_FEE_BPS as u128) / 10_000u128) as u64
+programs/pm_amm/src/instructions/withdraw_liquidity.rs:91:        let lp_shares = I80F48::from_bits(lp.shares as i128);
+programs/pm_amm/src/instructions/withdraw_liquidity.rs:92:        let burn_shares = I80F48::from_bits(shares_to_burn as i128);
+programs/pm_amm/src/instructions/withdraw_liquidity.rs:105:            I80F48::from_bits(lp.yes_per_share_checkpoint as i128),
+programs/pm_amm/src/instructions/withdraw_liquidity.rs:106:            I80F48::from_bits(lp.no_per_share_checkpoint as i128),
+programs/pm_amm/src/instructions/withdraw_liquidity.rs:146:        lp.shares = (lp_shares - burn_shares).to_bits() as u128;
+programs/pm_amm/src/instructions/suggest_l_zero.rs:39:    let l_zero_bits = l_zero.to_bits() as u128;
+programs/pm_amm/src/instructions/suggest_l_zero.rs:42:    let daily_lvr = (budget_usdc as u128)
+programs/pm_amm/src/instructions/suggest_l_zero.rs:44:        .and_then(|n| n.checked_div(2 * duration_secs as u128))
+programs/pm_amm/src/instructions/suggest_l_zero.rs:45:        .unwrap_or(0) as u64;
