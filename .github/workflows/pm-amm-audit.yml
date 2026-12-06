@@ -1,0 +1,116 @@
+name: PM-AMM one-off audit
+
+# TEMPORARY one-off audit workflow (to be removed after the run).
+# Checks out sparkfun-labs/pm-amm at the audited commit and executes the
+# exact commands from the audit checklist on a GitHub-hosted runner:
+#   cargo test --package pm_amm
+#   cargo clippy --all-targets -- -D warnings
+#   cargo install cargo-audit && cargo audit
+#   grep -rnE "unwrap\(\)|expect\(| as u64| as u128| as i128" programs/pm_amm/src
+#   solana program show GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y --url mainnet-beta
+#   solana program show GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y --url devnet
+on:
+  workflow_dispatch:
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout sparkfun-labs/pm-amm at audited commit
+        uses: actions/checkout@v4
+        with:
+          repository: sparkfun-labs/pm-amm
+          ref: d5b407b6dbb83272e7dcd5b767270d5fd64786f1
+
+      - name: Install Rust (stable + clippy + rustfmt)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            anchor/target
+          key: ${{ runner.os }}-pmamm-audit-${{ hashFiles('anchor/Cargo.lock') }}
+
+      - name: Record environment versions
+        run: |
+          mkdir -p audit-logs
+          {
+            echo "date_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "git_sha=$(git rev-parse HEAD)"
+            echo "rustup=$(rustup --version)"
+            rustc --version
+            cargo --version
+            cargo clippy --version
+            cargo fmt --version
+          } 2>&1 | tee audit-logs/versions.log
+
+      - name: cargo test --package pm_amm
+        working-directory: anchor
+        run: |
+          set +e
+          cargo test --package pm_amm 2>&1 | tee "$GITHUB_WORKSPACE/audit-logs/cargo-test.log"
+          echo "${PIPESTATUS[0]}" > "$GITHUB_WORKSPACE/audit-logs/cargo-test.exit"
+
+      - name: cargo clippy --all-targets -- -D warnings
+        working-directory: anchor
+        run: |
+          set +e
+          cargo clippy --all-targets -- -D warnings 2>&1 | tee "$GITHUB_WORKSPACE/audit-logs/cargo-clippy.log"
+          echo "${PIPESTATUS[0]}" > "$GITHUB_WORKSPACE/audit-logs/cargo-clippy.exit"
+
+      - name: cargo install cargo-audit && cargo audit
+        working-directory: anchor
+        run: |
+          set +e
+          cargo install cargo-audit --locked 2>&1 | tee "$GITHUB_WORKSPACE/audit-logs/cargo-audit-install.log"
+          echo "${PIPESTATUS[0]}" > "$GITHUB_WORKSPACE/audit-logs/cargo-audit-install.exit"
+          cargo audit --version 2>&1 | tee "$GITHUB_WORKSPACE/audit-logs/cargo-audit-version.log"
+          cargo audit 2>&1 | tee "$GITHUB_WORKSPACE/audit-logs/cargo-audit.log"
+          echo "${PIPESTATUS[0]}" > "$GITHUB_WORKSPACE/audit-logs/cargo-audit.exit"
+
+      - name: grep unwrap/expect/casts
+        working-directory: anchor
+        run: |
+          set +e
+          grep -rnE "unwrap\(\)|expect\(| as u64| as u128| as i128" programs/pm_amm/src 2>&1 | tee "$GITHUB_WORKSPACE/audit-logs/grep.log"
+          echo "${PIPESTATUS[0]}" > "$GITHUB_WORKSPACE/audit-logs/grep.exit"
+
+      - name: Install Solana CLI
+        run: |
+          sh -c "$(curl -sSfL https://release.anza.xyz/v2.2.14/install)"
+          echo "$HOME/.local/share/solana/install/active_release/bin" >> $GITHUB_PATH
+
+      - name: solana program show (mainnet-beta + devnet)
+        run: |
+          set +e
+          solana --version 2>&1 | tee audit-logs/solana-version.log
+          solana program show GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y --url mainnet-beta 2>&1 | tee audit-logs/solana-mainnet.log
+          echo "${PIPESTATUS[0]}" > audit-logs/solana-mainnet.exit
+          solana program show GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y --url devnet 2>&1 | tee audit-logs/solana-devnet.log
+          echo "${PIPESTATUS[0]}" > audit-logs/solana-devnet.exit
+
+      - name: Upload audit logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pm-amm-audit-logs
+          path: audit-logs/
+
+      - name: Summarize exit codes (fail job if any requested command failed)
+        if: always()
+        run: |
+          set +e
+          fail=0
+          for n in cargo-test cargo-clippy cargo-audit-install cargo-audit solana-mainnet solana-devnet; do
+            code=$(cat audit-logs/$n.exit 2>/dev/null || echo MISSING)
+            echo "$n exit=$code"
+            if [ "$code" != "0" ]; then fail=1; fi
+          done
+          echo "grep exit=$(cat audit-logs/grep.exit 2>/dev/null) (0 = matches found, 1 = no matches)"
+          if [ "$fail" = "1" ]; then echo "::error::One or more audit commands failed - see uploaded logs"; exit 1; fi
