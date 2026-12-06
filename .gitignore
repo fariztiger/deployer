@@ -37,3 +37,4 @@ yarn-error.log*
 
 # Splash acceptance screenshots (evidence only, not shipped assets)
 /splash-proof
+.scratch/
