@@ -34,3 +34,6 @@ next-env.d.ts
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# Splash acceptance screenshots (evidence only, not shipped assets)
+/splash-proof
