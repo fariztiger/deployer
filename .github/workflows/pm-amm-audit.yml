@@ -14,6 +14,9 @@ on:
   push:
     branches: [arena/f8f6906b-deployer]
 
+permissions:
+  contents: write
+
 jobs:
   audit:
     runs-on: ubuntu-latest
@@ -29,6 +32,11 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
+
+      - name: Install Solana CLI (before cargo, matching upstream CI)
+        run: |
+          sh -c "$(curl -sSfL https://release.anza.xyz/v2.2.14/install)"
+          echo "$HOME/.local/share/solana/install/active_release/bin" >> $GITHUB_PATH
 
       - name: Cache cargo
         uses: actions/cache@v4
@@ -83,11 +91,6 @@ jobs:
           grep -rnE "unwrap\(\)|expect\(| as u64| as u128| as i128" programs/pm_amm/src 2>&1 | tee "$GITHUB_WORKSPACE/audit-logs/grep.log"
           echo "${PIPESTATUS[0]}" > "$GITHUB_WORKSPACE/audit-logs/grep.exit"
 
-      - name: Install Solana CLI
-        run: |
-          sh -c "$(curl -sSfL https://release.anza.xyz/v2.2.14/install)"
-          echo "$HOME/.local/share/solana/install/active_release/bin" >> $GITHUB_PATH
-
       - name: solana program show (mainnet-beta + devnet)
         run: |
           set +e
@@ -103,6 +106,24 @@ jobs:
         with:
           name: pm-amm-audit-logs
           path: audit-logs/
+
+      - name: Commit audit logs back to deployer branch
+        if: always()
+        run: |
+          set +e
+          mkdir -p deployer-branch
+          git -C deployer-branch init -q
+          git -C deployer-branch remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          git -C deployer-branch fetch -q origin arena/f8f6906b-deployer
+          git -C deployer-branch checkout -q arena/f8f6906b-deployer
+          mkdir -p "deployer-branch/audit-logs/run-${{ github.run_id }}"
+          cp -r audit-logs/. "deployer-branch/audit-logs/run-${{ github.run_id }}/"
+          git -C deployer-branch config user.name "github-actions[bot]"
+          git -C deployer-branch config user.email "github-actions[bot]@users.noreply.github.com"
+          git -C deployer-branch add audit-logs
+          git -C deployer-branch commit -q -m "[skip ci] pm-amm audit logs for run ${{ github.run_id }}"
+          git -C deployer-branch push -q origin arena/f8f6906b-deployer
+          echo "logs pushed, push exit:$?"
 
       - name: Summarize exit codes (fail job if any requested command failed)
         if: always()
