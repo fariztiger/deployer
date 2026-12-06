@@ -1,10 +1,30 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { fetchSolscanJson } from '@/lib/solscan';
 
+/**
+ * Per-mint response cache.
+ *
+ * This endpoint costs up to 6 upstream calls (RugCheck + 2 RPC + 3 Solscan)
+ * per hit, and the screener table can ask for a dozen mints as the user
+ * expands rows. Without a cache that burns the Solscan quota in minutes and
+ * starts returning nulls — which is exactly the "less data" regression we
+ * are trying to avoid. 60s is short enough that holder data stays current.
+ */
+const CACHE_TTL_MS = 60_000;
+const cache = new Map<string, { at: number; body: Record<string, unknown> }>();
+
 export async function GET(req: NextRequest) {
   const mint = (req.nextUrl.searchParams.get('mint') || '').trim();
   if (!mint || mint.length < 32 || mint.length > 48) {
     return NextResponse.json({ ok: false, error: 'Invalid Solana mint' }, { status: 400 });
+  }
+
+  const cached = cache.get(mint);
+  if (cached && Date.now() - cached.at < CACHE_TTL_MS) {
+    return NextResponse.json(
+      { ...cached.body, cached: true },
+      { headers: { 'X-Scanner-Cache': 'HIT' } },
+    );
   }
 
   try {
@@ -123,7 +143,7 @@ export async function GET(req: NextRequest) {
       if (recentDefiSwaps > 0) solscanEnriched = true;
     }
 
-    return NextResponse.json({
+    const body = {
       ok: Boolean(rugSummary || top10HoldersPct !== null || solscanEnriched),
       mint,
       top10HoldersPct,
@@ -133,7 +153,20 @@ export async function GET(req: NextRequest) {
       solscanEnriched,
       rugScore: rugSummary?.score ?? null,
       rugRisks: rugSummary?.risks?.slice(0, 4) ?? [],
-    });
+    };
+
+    // Only cache successful, non-empty enrichments — a failed lookup must be
+    // retried rather than pinned for a minute.
+    if (body.ok) {
+      cache.set(mint, { at: Date.now(), body });
+      // Bound the map so a long-running lambda cannot leak memory.
+      if (cache.size > 500) {
+        const oldest = [...cache.entries()].sort((a, b) => a[1].at - b[1].at)[0];
+        if (oldest) cache.delete(oldest[0]);
+      }
+    }
+
+    return NextResponse.json(body, { headers: { 'X-Scanner-Cache': 'MISS' } });
   } catch (err) {
     return NextResponse.json({
       ok: false,

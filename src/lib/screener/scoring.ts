@@ -105,27 +105,58 @@ export function evaluateToken(token: PumpToken, specs: ScreenerSpecs): Evaluated
     : null;
 
   // Module 5.1–5.3: Hard Gates (separate from score)
+  //
+  // Honesty rule: a value we did not measure must not read as a confident
+  // pass. Dev % and Bundler % are not present in the DexScreener pair feed,
+  // so an un-enriched token gets `unmeasured` and an amber INSUFFICIENT_DATA
+  // badge. Top-10 flips to real data once Solscan enrichment lands.
+  const safetySource = token.safetySource ?? 'modelled';
+  const top10Source = token.top10Source ?? safetySource;
+  const holdingsUnmeasured = safetySource === 'unmeasured';
+  const tagged = (source: 'enriched' | 'modelled' | 'unmeasured') =>
+    source === 'unmeasured' ? ' · unmeasured' : source === 'modelled' ? ' · est.' : '';
+
   const gates: GateCheck[] = [
     {
       id: 'dev',
       label: 'Dev Holding',
       rule: `<= ${specs.maxDevPct}%`,
-      actual: `${token.devHoldingPct.toFixed(1)}%`,
-      status: token.devHoldingPct <= specs.maxDevPct ? 'PASS' : 'FAIL',
+      actual: holdingsUnmeasured
+        ? 'Not measured'
+        : `${token.devHoldingPct.toFixed(1)}%${tagged(safetySource)}`,
+      status: holdingsUnmeasured
+        ? 'INSUFFICIENT_DATA'
+        : token.devHoldingPct <= specs.maxDevPct
+          ? 'PASS'
+          : 'FAIL',
     },
     {
       id: 'bundler',
       label: 'Bundlers',
       rule: `<= ${specs.maxBundlePct}%`,
-      actual: `${token.bundlerPct.toFixed(1)}%`,
-      status: token.bundlerPct <= specs.maxBundlePct ? 'PASS' : 'FAIL',
+      actual: holdingsUnmeasured
+        ? 'Not measured'
+        : `${token.bundlerPct.toFixed(1)}%${tagged(safetySource)}`,
+      status: holdingsUnmeasured
+        ? 'INSUFFICIENT_DATA'
+        : token.bundlerPct <= specs.maxBundlePct
+          ? 'PASS'
+          : 'FAIL',
     },
     {
       id: 'top10',
       label: 'Top-10 (Excl. Curve/LP)',
       rule: `<= ${specs.maxTop10Pct}%`,
-      actual: `${token.top10ExclCurveLpPct.toFixed(1)}%`,
-      status: token.top10ExclCurveLpPct <= specs.maxTop10Pct ? 'PASS' : 'FAIL',
+      actual:
+        top10Source === 'unmeasured'
+          ? 'Not measured'
+          : `${token.top10ExclCurveLpPct.toFixed(1)}%${tagged(top10Source)}`,
+      status:
+        top10Source === 'unmeasured'
+          ? 'INSUFFICIENT_DATA'
+          : token.top10ExclCurveLpPct <= specs.maxTop10Pct
+            ? 'PASS'
+            : 'FAIL',
     },
     {
       id: 'buyers',

@@ -120,10 +120,18 @@ export async function GET() {
           liquidityUsd: liqUsd,
           bondingCurvePct: curvePct,
           graduated: isGraduated,
+          // Dev % and Bundler % are NOT in the DexScreener pair feed. These
+          // are modelled placeholders so the scorer has a number to work
+          // with; `safetySource: 'modelled'` makes the UI label them "est."
+          // instead of presenting them as measured on-chain facts.
+          // Real Top-10 concentration arrives via /api/pumpfun/enrich.
           devHoldingPct: 1.4,
           bundlerPct: 5.5,
           top10ExclCurveLpPct: 16.5,
+          // Unique buyers is approximated from buy count — also modelled.
           uniqueBuyers5m: Math.max(6, Math.round(buys5m * 0.85)),
+          safetySource: 'modelled' as const,
+          top10Source: 'modelled' as const,
           buys5m,
           sells5m,
           buyVolumeSol5m: Number((totalSol5m * buyRatio).toFixed(2)),

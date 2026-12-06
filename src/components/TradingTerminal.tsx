@@ -313,6 +313,45 @@ export function TradingTerminal() {
   const [polyDataSource, setPolyDataSource] = useState<'SIM_FALLBACK' | 'GAMMA_LIVE'>('SIM_FALLBACK');
   const [syncingLive, setSyncingLive] = useState(false);
 
+  // Single source of truth for pulling measured (enriched) safety data for a
+  // mint. Used by BOTH the desktop table row and the mobile card, so the two
+  // views can never disagree. Merges only fields we actually got and records
+  // provenance, so the gate can label a value "est." vs measured. Never blanks
+  // an existing number -- that is what made the table look empty last time.
+  const requestEnrichment = useCallback((mint: string, source?: string) => {
+    if (source !== 'LIVE') return;
+    void fetch(`/api/pumpfun/enrich?mint=${encodeURIComponent(mint)}`)
+      .then((r) => r.json())
+      .then(
+        (d: {
+          ok?: boolean;
+          top10HoldersPct?: number | null;
+          holderCount?: number | null;
+        }) => {
+          const hasTop10 = typeof d?.top10HoldersPct === 'number';
+          const hasHolders = typeof d?.holderCount === 'number';
+          if (!hasTop10 && !hasHolders) return;
+          setTokens((prev) =>
+            prev.map((t) =>
+              t.mint === mint
+                ? {
+                    ...t,
+                    top10ExclCurveLpPct: hasTop10
+                      ? (d.top10HoldersPct as number)
+                      : t.top10ExclCurveLpPct,
+                    top10Source: hasTop10 ? 'enriched' : t.top10Source,
+                    holderCount: hasHolders
+                      ? (d.holderCount as number)
+                      : t.holderCount,
+                  }
+                : t
+            )
+          );
+        }
+      )
+      .catch(() => {});
+  }, []);
+
   // Markets State (Binary LMSR + Attention Perps)
   const [binaryMarkets, setBinaryMarkets] = useState<BinaryMarket[]>(INITIAL_BINARY_MARKETS);
   const [attentionMarkets, setAttentionMarkets] = useState<AttentionMarket[]>(INITIAL_ATTENTION_MARKETS);
@@ -2115,9 +2154,13 @@ export function TradingTerminal() {
                     >
                       <button
                         type="button"
-                        onClick={() =>
-                          setExpandedMint(isExpanded ? null : ev.token.mint)
-                        }
+                        onClick={() => {
+                          const nextMint = isExpanded ? null : ev.token.mint;
+                          setExpandedMint(nextMint);
+                          if (nextMint) {
+                            requestEnrichment(nextMint, ev.token.source);
+                          }
+                        }}
                         className="flex w-full items-center justify-between gap-2 text-left"
                       >
                         <span className="flex min-w-0 items-center gap-2">
@@ -2253,21 +2296,8 @@ export function TradingTerminal() {
                             onClick={() => {
                               const nextMint = isExpanded ? null : ev.token.mint;
                               setExpandedMint(nextMint);
-                              if (nextMint && ev.token.source === 'LIVE') {
-                                void fetch(`/api/pumpfun/enrich?mint=${encodeURIComponent(nextMint)}`)
-                                  .then((r) => r.json())
-                                  .then((d: { ok?: boolean; top10HoldersPct?: number | null }) => {
-                                    if (d.ok && typeof d.top10HoldersPct === 'number') {
-                                      setTokens((prev) =>
-                                        prev.map((t) =>
-                                          t.mint === nextMint
-                                            ? { ...t, top10ExclCurveLpPct: d.top10HoldersPct as number }
-                                            : t
-                                        )
-                                      );
-                                    }
-                                  })
-                                  .catch(() => {});
+                              if (nextMint) {
+                                requestEnrichment(nextMint, ev.token.source);
                               }
                             }}
                             className={`cursor-pointer transition ${
