@@ -1819,7 +1819,7 @@ export function TradingTerminal() {
 
       {/* Unified Mindshare Movers Ticker Bar */}
       <div className="border-b border-white/10 bg-[#080713]/85 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1440px] items-center gap-3 overflow-x-auto px-4 py-1.5 font-mono text-[11px] sm:px-6">
+        <div className="mx-auto flex max-w-[1680px] items-center gap-3 overflow-x-auto px-4 py-1.5 font-mono text-[11px] sm:px-6">
           <span className="shrink-0 font-bold tracking-wider text-[#B829EA]">
             ⚡ MINDSHARE MOVERS:
           </span>
@@ -1849,7 +1849,7 @@ export function TradingTerminal() {
 
       {headerTab === 'portfolio' ? (
         /* Dedicated full-width portfolio command deck — no stacking over the screener */
-        <main className="mx-auto max-w-[1440px] px-3 pb-28 pt-4 sm:px-6 sm:pt-6 lg:pb-8">
+        <main className="mx-auto max-w-[1680px] px-3 pb-28 pt-4 sm:px-6 sm:pt-6 lg:pb-8">
           <PortfolioDashboard
             balanceUsd={balanceUsd}
             shieldedMode={shieldedMode}
@@ -1877,7 +1877,7 @@ export function TradingTerminal() {
           />
         </main>
       ) : (
-      <main className="mx-auto grid max-w-[1440px] grid-cols-1 gap-4 px-3 pb-32 pt-3 sm:gap-5 sm:px-6 sm:pt-6 lg:grid-cols-12 lg:pb-8">
+      <main className="mx-auto grid max-w-[1680px] grid-cols-1 gap-4 px-3 pb-32 pt-3 sm:gap-5 sm:px-6 sm:pt-6 lg:grid-cols-12 lg:pb-8">
         {/* DISCOVERY / MARKETS PANEL */}
         <section
           className={`space-y-3 sm:space-y-4 ${leftTab === 'pm_amm_arena' ? 'lg:col-span-12' : 'lg:col-span-7'}`}
@@ -1962,6 +1962,7 @@ export function TradingTerminal() {
               <button
                 key={tab.id}
                 type="button"
+                data-tour={tab.id === 'binary' ? 'feed-binary' : tab.id === 'perps' ? 'feed-perps' : undefined}
                 onClick={() => {
                   setLeftTab(tab.id);
                   if (tab.id === 'pm_amm_arena') {
@@ -1976,7 +1977,7 @@ export function TradingTerminal() {
                     setHeaderTab('screener');
                   }
                 }}
-                className={`clay-pill shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${
+                className={`clay-pill inline-flex h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-full px-3 text-xs font-semibold transition active:scale-95 lg:flex-1 ${
                   leftTab === tab.id
                     ? tab.id === 'pm_amm_arena'
                       ? 'border-[#B829EA]/70 text-[#e5a8ff]'
@@ -3043,7 +3044,7 @@ export function TradingTerminal() {
       />
 
       {/* Glossary stays reachable on phones now that the header nav is desktop-only */}
-      <footer className="mx-auto max-w-[1440px] px-3 pb-28 pt-1 text-center lg:px-6 lg:pb-6">
+      <footer className="mx-auto max-w-[1680px] px-3 pb-28 pt-1 text-center lg:px-6 lg:pb-6">
         <a
           href="/glossary"
           className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-[11px] font-medium text-slate-400 transition hover:border-[#00F0FF]/40 hover:text-[#00F0FF]"

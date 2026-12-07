@@ -8,6 +8,7 @@ import { HackathonWalletAdapter } from '@/lib/hackathonWalletAdapter';
 import { ReownWalletAdapter } from '@/lib/reownWalletAdapter';
 import { ExecutionModeProvider } from '@/lib/executionMode';
 import { ClusterMode, RPC_ENDPOINTS } from '@/lib/constants';
+import type { Adapter } from '@solana/wallet-adapter-base';
 import '@solana/wallet-adapter-react-ui/styles.css';
 
 interface ClusterContextValue {
@@ -68,6 +69,18 @@ export function SolanaWalletProvider({ children }: { children: React.ReactNode }
     []
   );
 
+  // Restore only a previously selected browser wallet; never auto-unlock the
+  // judge wallet or start a WalletConnect/mobile session after a reload.
+  const restoreBrowserWallet = useMemo(() => async (adapter: Adapter) => {
+    if (adapter.name !== 'Phantom' && adapter.name !== 'Solflare') return false;
+    try {
+      const savedMode = window.localStorage.getItem('sp-execution-mode-v1');
+      return savedMode !== 'paper' && savedMode !== 'burner';
+    } catch {
+      return false;
+    }
+  }, []);
+
   const clusterCtx = useMemo(
     () => ({ cluster, setCluster, endpoint }),
     [cluster, endpoint]
@@ -76,7 +89,7 @@ export function SolanaWalletProvider({ children }: { children: React.ReactNode }
   return (
     <ClusterContext.Provider value={clusterCtx}>
       <ConnectionProvider endpoint={endpoint}>
-        <WalletProvider wallets={wallets} autoConnect={false}>
+        <WalletProvider wallets={wallets} autoConnect={restoreBrowserWallet}>
           <WalletModalProvider>
             <ExecutionModeProvider>{children}</ExecutionModeProvider>
           </WalletModalProvider>

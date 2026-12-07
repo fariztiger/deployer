@@ -1242,6 +1242,7 @@ export function PmAmmArena({ prefillQuestion, onOpenPortfolio }: PmAmmArenaProps
                 type="button"
                 disabled={!selectedMarket}
                 onClick={() => setBlinkOpen(true)}
+                data-tour="blink-preview"
                 title="Preview the Solana Blink card for this market"
                 className="clay-pill inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 font-mono text-[11px] font-bold text-slate-200 disabled:opacity-40"
               >

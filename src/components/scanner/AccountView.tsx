@@ -61,7 +61,7 @@ export function AccountView({
         </InfoRow>
         <InfoRow label="SOL Balance">
           <span className="font-mono text-sm font-bold text-white">
-            {balance === null ? '—' : `${balance.toFixed(9)} SOL`}
+            {balance === null || !Number.isFinite(balance) ? 'Unavailable' : `${balance.toFixed(9)} SOL`}
           </span>
         </InfoRow>
         <InfoRow label="Owner Program">

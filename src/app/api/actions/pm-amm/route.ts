@@ -140,18 +140,11 @@ export async function GET(req: NextRequest) {
     const noPct = (decoded.noPrice * 100).toFixed(1);
     const marketParam = encodeURIComponent(decoded.publicKey);
     const unit = cluster === 'devnet' ? 'mUSDC' : 'USDC';
-    const ogIconUrl =
-      `${baseOrigin}/api/og?kind=pm-amm` +
-      `&title=${encodeURIComponent(decoded.name)}` +
-      `&yes=${yesPct}&no=${noPct}` +
-      `&tvl=${encodeURIComponent(decoded.poolValueUsdc.toFixed(2))}` +
-      `&unit=${encodeURIComponent(unit)}` +
-      `&cluster=${cluster}`;
 
     return NextResponse.json(
       {
         type: 'action',
-        icon: ogIconUrl,
+        icon: `${baseOrigin}/brand/blink-icon-800.png`,
         title: `${decoded.name} (${yesPct}% YES)`,
         description: `Trade live on-chain via $PREDICT Dynamic pm-AMM (${cluster.toUpperCase()}). Current odds: ${yesPct}% YES / ${noPct}% NO · Pool TVL: $${decoded.poolValueUsdc.toFixed(2)} ${unit} · Uniform LVR invariant.`,
         label: `Trade ${unit}`,

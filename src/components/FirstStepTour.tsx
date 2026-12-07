@@ -49,7 +49,7 @@ const SIMPLE_STEPS: TourStep[] = [
     badge: 'Step 3 · Binary & Perps',
     title: 'Trade Binary Markets & Attention Perps',
     body: 'Place instant YES/NO trades in Markets or speculate on 0–100 Mindshare Velocity in Perps with Safe Size hints and live Shock-Test payoff previews.',
-    selector: '[data-tour="nav-binary"]',
+    selector: '[data-tour="feed-binary"]',
     tab: 'binary',
   },
   {
@@ -95,7 +95,7 @@ const ADVANCED_STEPS: TourStep[] = [
     badge: '3/8 · Binary Odds & Cross-Venue Arb',
     title: 'LMSR Pricing & Arbitrage Scanner',
     body: 'Compare implied probability curves against Polymarket spreads. Use the Order Ticket Exit Plan to stress-test take-profit levels and adverse slippage before committing capital.',
-    selector: '[data-tour="nav-binary"]',
+    selector: '[data-tour="feed-binary"]',
     tab: 'binary',
   },
   {
@@ -103,7 +103,7 @@ const ADVANCED_STEPS: TourStep[] = [
     badge: '4/8 · Attention Velocity Perps',
     title: '0–100 Mindshare Index (Simulated)',
     body: 'Trade narrative momentum directly on an index scaled 0 to 100. All simulated engines carry transparent labels so reviewers always know what settles on-chain vs in-browser.',
-    selector: '[data-tour="nav-perps"]',
+    selector: '[data-tour="feed-perps"]',
     tab: 'perps',
   },
   {
@@ -118,8 +118,8 @@ const ADVANCED_STEPS: TourStep[] = [
     id: 'adv-blink',
     badge: '6/8 · Solana Actions v2.2.1',
     title: 'Self-Hosted Interactive /blink & HD OG Cards',
-    body: 'Because third-party viewers like dial.to can pause, /blink calls our own /api/actions/pm-amm endpoint, renders crisp satori+sharp OG cards (800×800 icon + 4s timeout guard), and signs swaps inline.',
-    selector: '[data-tour="balance-chip"]',
+    body: 'Because third-party viewers like dial.to can pause, /blink calls our own /api/actions/pm-amm endpoint, uses a square brand icon and market OG cards, and signs swaps inline.',
+    selector: '[data-tour="blink-preview"]',
     tab: 'pmamm',
     linkHref: '/blink?cluster=devnet',
     linkLabel: 'Try /blink Page ↗',
