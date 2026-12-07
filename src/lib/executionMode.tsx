@@ -28,7 +28,7 @@ import {
  *
  * Strictly ONE active mode at any time across the entire terminal:
  *  - `devnet` (DEFAULT): user's own connected wallet (Phantom / Solflare / WalletConnect),
- *    or hidden Judge wallet ONLY when explicitly unlocked via `?judge=` or secret passphrase.
+ *    or hidden Judge wallet ONLY when explicitly unlocked via the in-app passphrase prompt.
  *  - `burner`: isolated throwaway browser `Keypair` (`sp-local-burner-v2`) — never touches
  *    the Hackathon demo key.
  *  - `paper`: 100% simulated off-chain execution with virtual paper cash (`$2,500`).
@@ -89,7 +89,7 @@ export function ExecutionModeProvider({ children }: { children: React.ReactNode 
   }, []);
 
   // Hydrate persisted mode & local burner on client mount.
-  // Never fetches `/api/demo/wallet` unless `?judge=` or session token is already present!
+  // Never fetches `/api/demo/wallet` on page load; reads existing in-tab session only.
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(MODE_STORAGE_KEY);

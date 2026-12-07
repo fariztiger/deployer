@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { LAMPORTS_PER_SOL } from '@solana/web3.js';
 import { SOVEREIGN_PREDICT_URL, TREASURY_WALLET } from '@/lib/constants';
+import { escapeHtml, readJsonWithLimit, safeSecretEqual } from '@/lib/security';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,32 +11,18 @@ interface HeliusNativeTransfer {
   amount?: number;
 }
 
-interface HeliusInstruction {
-  programId?: string;
-  data?: string;
-  parsed?: unknown;
-}
-
 interface HeliusWebhookTx {
   signature?: string;
   description?: string;
   type?: string;
   feePayer?: string;
   nativeTransfers?: HeliusNativeTransfer[];
-  instructions?: HeliusInstruction[];
 }
 
-function classifyTier(sol: number) {
-  if (sol >= 25) return { label: 'Sovereign Founding Backer (25+ SOL)', badge: '4x Points + SOL Rev Share' };
-  if (sol >= 5) return { label: 'Market Architect (5+ SOL)', badge: '2.5x Points + VIP Screener' };
-  if (sol >= 0.5) return { label: 'Early Scout (0.5+ SOL)', badge: '1.5x Points + 0% Fees 3m' };
-  return { label: 'Genesis Supporter', badge: 'Community Backer' };
-}
-
-function extractRef(text: string): string | null {
-  const m = text.match(/sp-crowdfund;ref:([1-9A-HJ-NP-Za-km-z]{20,64})/);
-  return m ? m[1] : null;
-}
+const SEEN_SIGNATURES = new Set<string>();
+const MAX_SEEN_SIGS = 500;
+const MAX_TXS_PER_CALL = 25;
+const MAX_BODY_BYTES = 256 * 1024;
 
 function shortAddr(addr: string): string {
   return addr.length > 10 ? `${addr.slice(0, 4)}...${addr.slice(-4)}` : addr;
@@ -47,65 +34,85 @@ export async function GET() {
     endpoint: '/api/webhooks/helius',
     treasury: TREASURY_WALLET,
     configured: {
-      telegramBot: Boolean(process.env.TELEGRAM_BOT_TOKEN),
-      telegramChat: Boolean(process.env.TELEGRAM_CHAT_ID),
-      webhookAuth: Boolean(process.env.HELIUS_WEBHOOK_SECRET),
+      telegramBot: Boolean((process.env.TELEGRAM_BOT_TOKEN || '').trim()),
+      telegramChat: Boolean((process.env.TELEGRAM_CHAT_ID || '').trim()),
+      webhookAuth: Boolean((process.env.HELIUS_WEBHOOK_SECRET || '').trim()),
     },
-    setup:
-      'Set TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, and optional HELIUS_WEBHOOK_SECRET in Vercel Env Vars, then point a Helius Enhanced Transaction webhook for FiS6qMJDStCdmYFA1cAJLyJzyktkknDNLx62sAfNgLLT here.',
+    note: 'POST requests fail closed (HTTP 503) unless HELIUS_WEBHOOK_SECRET is configured.',
   });
 }
 
 export async function POST(req: NextRequest) {
-  const secret = process.env.HELIUS_WEBHOOK_SECRET;
-  if (secret) {
-    const authHeader = req.headers.get('authorization') || '';
-    const token = authHeader.replace(/^Bearer\s+/i, '').trim();
-    if (token !== secret) {
-      return NextResponse.json({ error: 'Unauthorized webhook caller' }, { status: 401 });
-    }
+  // Fail closed when HELIUS_WEBHOOK_SECRET is absent
+  const secret = (process.env.HELIUS_WEBHOOK_SECRET || '').trim();
+  if (!secret) {
+    return NextResponse.json(
+      { ok: false, error: 'Webhook authentication secret is not configured.' },
+      { status: 503 }
+    );
   }
 
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: 'Invalid JSON payload' }, { status: 400 });
+  const authHeader = (req.headers.get('authorization') || '').trim();
+  const token = authHeader.replace(/^Bearer\s+/i, '').trim();
+  if (!safeSecretEqual(token, secret)) {
+    return NextResponse.json({ ok: false, error: 'Unauthorized webhook caller' }, { status: 401 });
   }
 
+  const parsed = await readJsonWithLimit(req, MAX_BODY_BYTES);
+  if (!parsed.ok) {
+    return NextResponse.json({ ok: false, error: parsed.error }, { status: parsed.status });
+  }
+
+  const body = parsed.data;
   const events: HeliusWebhookTx[] = Array.isArray(body)
     ? (body as HeliusWebhookTx[])
     : [body as HeliusWebhookTx];
 
-  const botToken = process.env.TELEGRAM_BOT_TOKEN;
-  const chatId = process.env.TELEGRAM_CHAT_ID;
+  if (events.length === 0 || events.length > MAX_TXS_PER_CALL) {
+    return NextResponse.json(
+      { ok: false, error: `Expected 1..${MAX_TXS_PER_CALL} transaction events.` },
+      { status: 400 }
+    );
+  }
+
+  const botToken = (process.env.TELEGRAM_BOT_TOKEN || '').trim();
+  const chatId = (process.env.TELEGRAM_CHAT_ID || '').trim();
   const alerts: string[] = [];
+  let duplicatesSkipped = 0;
 
   for (const tx of events) {
-    const transfers = tx.nativeTransfers || [];
+    if (!tx || typeof tx !== 'object') continue;
+    const sig = typeof tx.signature === 'string' ? tx.signature.trim().slice(0, 128) : '';
+    if (sig) {
+      if (SEEN_SIGNATURES.has(sig)) {
+        duplicatesSkipped += 1;
+        continue;
+      }
+      if (SEEN_SIGNATURES.size >= MAX_SEEN_SIGS) SEEN_SIGNATURES.clear();
+      SEEN_SIGNATURES.add(sig);
+    }
+
+    const transfers = Array.isArray(tx.nativeTransfers) ? tx.nativeTransfers : [];
     const incomingLamports = transfers
-      .filter((t) => t.toUserAccount === TREASURY_WALLET && (t.amount ?? 0) > 0)
-      .reduce((acc, t) => acc + (t.amount ?? 0), 0);
+      .filter((t) => t?.toUserAccount === TREASURY_WALLET && Number(t.amount) > 0)
+      .reduce((sum, t) => sum + Number(t.amount || 0), 0);
 
     if (incomingLamports <= 0) continue;
 
     const sol = incomingLamports / LAMPORTS_PER_SOL;
     const sender =
-      transfers.find((t) => t.toUserAccount === TREASURY_WALLET)?.fromUserAccount ||
+      transfers.find((t) => t?.toUserAccount === TREASURY_WALLET)?.fromUserAccount ||
       tx.feePayer ||
       'Unknown';
-    const ref = extractRef(JSON.stringify(tx));
-    const tier = classifyTier(sol);
-    const sig = tx.signature || '';
 
     const lines = [
-      `<b>NEW SOVEREIGN PREDICT BACKER</b>`,
+      `<b>TREASURY TRANSFER OBSERVED</b>`,
       `<b>Amount:</b> <code>${sol.toFixed(4)} SOL</code>`,
-      `<b>Tier:</b> ${tier.label} (${tier.badge})`,
-      `<b>Wallet:</b> <code>${shortAddr(sender)}</code>`,
-      ref ? `<b>Scout Ref:</b> <code>${shortAddr(ref)}</code>` : null,
-      sig ? `<a href="https://solscan.io/tx/${sig}">View Tx on Solscan</a>` : null,
-      `<a href="${SOVEREIGN_PREDICT_URL}/#crowdfund">Back via Solana Blink</a>`,
+      `<b>Sender:</b> <code>${escapeHtml(shortAddr(sender))}</code>`,
+      sig
+        ? `<a href="${SOVEREIGN_PREDICT_URL}/scanner/tx/${encodeURIComponent(sig)}?cluster=devnet">Inspect on Sovereign Scan</a>`
+        : null,
+      `<i>Webhook telemetry only — verify against confirmed on-chain state before granting access.</i>`,
     ]
       .filter(Boolean)
       .join('\n');
@@ -123,6 +130,7 @@ export async function POST(req: NextRequest) {
             parse_mode: 'HTML',
             disable_web_page_preview: true,
           }),
+          signal: AbortSignal.timeout(4000),
         });
       } catch {
         // continue processing remaining events
@@ -134,7 +142,8 @@ export async function POST(req: NextRequest) {
     ok: true,
     processed: events.length,
     matchedTransfers: alerts.length,
+    duplicatesSkipped,
     telegramDispatched: Boolean(botToken && chatId && alerts.length > 0),
-    previews: alerts,
+    note: 'Advisory telemetry only; never used directly to grant financial entitlements.',
   });
 }

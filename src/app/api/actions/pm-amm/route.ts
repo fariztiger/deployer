@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { ComputeBudgetProgram, Connection, PublicKey, Transaction } from '@solana/web3.js';
 import { swapAtaInstructions } from '@/lib/swapAtas';
 import { PmAmmClient, SwapDirection, CU } from '@pm-amm/sdk';
-import { RPC_ENDPOINTS, SOVEREIGN_PREDICT_URL } from '@/lib/constants';
+import { RPC_ENDPOINTS } from '@/lib/constants';
+import { getSiteOrigin } from '@/lib/siteOrigin';
 import {
   PM_AMM_DEVNET_MUSDC_MINT,
   PM_AMM_MAINNET_USDC_MINT,
@@ -38,22 +39,54 @@ function getClusterConnection(cluster: 'devnet' | 'mainnet-beta'): Connection {
   return new Connection(rpc, 'confirmed');
 }
 
+class ExplicitMarketError extends Error {
+  status: 400 | 404 | 503;
+  constructor(status: 400 | 404 | 503, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
 async function resolveTargetMarket(
   client: PmAmmClient,
   requestedMarket: string | null
 ) {
-  if (requestedMarket) {
+  const trimmed = requestedMarket?.trim() || null;
+
+  // Fail closed whenever a caller explicitly specifies ?market=<address>.
+  // Never silently substitute a different market on invalid addresses or RPC errors.
+  if (trimmed) {
+    let pk: PublicKey;
     try {
-      const pk = new PublicKey(requestedMarket);
-      const acct = await client.fetchMarket(pk);
-      if (acct) {
-        return { pk, acct, decoded: decodeMarketAccount(pk, acct) };
-      }
+      pk = new PublicKey(trimmed);
     } catch {
-      // fall through to active list
+      throw new ExplicitMarketError(
+        400,
+        `Invalid requested pm-AMM market address: "${trimmed.slice(0, 64)}".`
+      );
     }
+
+    let acct;
+    try {
+      acct = await client.fetchMarket(pk);
+    } catch {
+      throw new ExplicitMarketError(
+        503,
+        `Could not fetch requested pm-AMM market ${pk.toBase58()} from Solana RPC. Please retry — refusing to substitute a different market.`
+      );
+    }
+
+    if (!acct) {
+      throw new ExplicitMarketError(
+        404,
+        `Requested pm-AMM market ${pk.toBase58()} was not found on this cluster.`
+      );
+    }
+
+    return { pk, acct, decoded: decodeMarketAccount(pk, acct) };
   }
 
+  // Only auto-select the highest-TVL active market when no explicit ?market= was provided.
   const all = await client.fetchAllMarkets(PM_AMM_MARKET_DATA_SIZE);
   const nowSecs = Math.floor(Date.now() / 1000);
   const active = all
@@ -80,11 +113,18 @@ export async function GET(req: NextRequest) {
     const client = PmAmmClient.readOnly(conn, PM_AMM_PROGRAM_ID, mint);
     const target = await resolveTargetMarket(client, requestedMarket);
 
+    const fwdHost = req.headers.get('x-forwarded-host')?.split(',')[0]?.trim();
+    const fwdProto = req.headers.get('x-forwarded-proto')?.split(',')[0]?.trim() || 'https';
+    const baseOrigin =
+      fwdHost && !fwdHost.startsWith('0.0.0.0') && !fwdHost.startsWith('127.0.0.1')
+        ? `${fwdProto}://${fwdHost}`
+        : getSiteOrigin().replace(/\/+$/, '');
+
     if (!target) {
       return NextResponse.json(
         {
           type: 'action',
-          icon: `${SOVEREIGN_PREDICT_URL}/images/logo-square.png`,
+          icon: `${baseOrigin}/brand/blink-icon-800.png`,
           title: 'Sovereign Predict · $PREDICT pm-AMM (Devnet)',
           description:
             'No active open pm-AMM markets found right now. Create a permissionless market on Sovereign Predict!',
@@ -100,11 +140,18 @@ export async function GET(req: NextRequest) {
     const noPct = (decoded.noPrice * 100).toFixed(1);
     const marketParam = encodeURIComponent(decoded.publicKey);
     const unit = cluster === 'devnet' ? 'mUSDC' : 'USDC';
+    const ogIconUrl =
+      `${baseOrigin}/api/og?kind=pm-amm` +
+      `&title=${encodeURIComponent(decoded.name)}` +
+      `&yes=${yesPct}&no=${noPct}` +
+      `&tvl=${encodeURIComponent(decoded.poolValueUsdc.toFixed(2))}` +
+      `&unit=${encodeURIComponent(unit)}` +
+      `&cluster=${cluster}`;
 
     return NextResponse.json(
       {
         type: 'action',
-        icon: `${SOVEREIGN_PREDICT_URL}/api/og?tier=architect`,
+        icon: ogIconUrl,
         title: `${decoded.name} (${yesPct}% YES)`,
         description: `Trade live on-chain via $PREDICT Dynamic pm-AMM (${cluster.toUpperCase()}). Current odds: ${yesPct}% YES / ${noPct}% NO · Pool TVL: $${decoded.poolValueUsdc.toFixed(2)} ${unit} · Uniform LVR invariant.`,
         label: `Trade ${unit}`,
@@ -144,14 +191,28 @@ export async function GET(req: NextRequest) {
       { headers }
     );
   } catch (err) {
-    // A Blink client should still render a card if the RPC proxy is blocked or
-    // rate-limited, instead of showing a raw 500 error.
+    if (err instanceof ExplicitMarketError) {
+      return NextResponse.json(
+        {
+          type: 'action',
+          icon: `${getSiteOrigin().replace(/\/+$/, '')}/brand/blink-icon-800.png`,
+          title: 'Requested pm-AMM Market Unavailable',
+          description: err.message,
+          label: 'Market Unavailable',
+          disabled: true,
+          error: { message: err.message },
+        },
+        { status: err.status, headers }
+      );
+    }
+    // For discovery calls (no explicit ?market=), render a disabled fallback card
+    // instead of a raw 500 error if RPC is temporarily unreachable.
     return NextResponse.json(
       {
         type: 'action',
-        icon: `${SOVEREIGN_PREDICT_URL}/images/logo-square.png`,
+        icon: `${getSiteOrigin().replace(/\/+$/, '')}/brand/blink-icon-800.png`,
         title: 'Sovereign Predict · $PREDICT pm-AMM',
-        description: `Live Devnet RPC is temporarily unreachable (${err instanceof Error ? err.message : 'network error'}). Open the terminal to trade in one tap or retry in a moment.`,
+        description: `Live Devnet RPC is temporarily unreachable. Open the terminal to trade in one tap or retry in a moment.`,
         label: 'Open Terminal',
         disabled: true,
         links: {
@@ -159,7 +220,7 @@ export async function GET(req: NextRequest) {
             {
               type: 'external-link',
               label: 'Open Sovereign Predict',
-              href: `${SOVEREIGN_PREDICT_URL}/`,
+              href: `${getSiteOrigin()}/`,
             },
           ],
         },
@@ -239,13 +300,16 @@ export async function POST(req: NextRequest) {
       {
         type: 'transaction',
         transaction: serialized.toString('base64'),
-        message: `Swapping ${amountUsdc} ${unit} -> ~${(quote.out / 1e6).toFixed(2)} ${side.toUpperCase()} on "${decoded.name}" via $PREDICT pm-AMM`,
+        message: `Swap ${amountUsdc} ${unit} → est. ${(quote.out / 1e6).toFixed(2)} ${side.toUpperCase()} (min ${(minOut / 1e6).toFixed(2)} ${side.toUpperCase()}) on "${decoded.name}" [${marketPk.toBase58().slice(0, 6)}…${marketPk.toBase58().slice(-4)}]`,
       },
       { headers }
     );
   } catch (err) {
+    if (err instanceof ExplicitMarketError) {
+      return NextResponse.json({ error: err.message }, { status: err.status, headers });
+    }
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Failed to build pm-AMM Blink transaction' },
+      { error: 'Failed to build pm-AMM Blink transaction' },
       { status: 500, headers }
     );
   }

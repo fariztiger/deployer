@@ -24,7 +24,7 @@ interface ToastItem {
   kind: ToastKind;
   title: string;
   detail?: string;
-  /** Proof link — e.g. the Solscan page for a confirmed signature. */
+  /** Proof link — e.g. the Sovereign Scanner page for a confirmed signature. */
   link?: ToastLink;
 }
 

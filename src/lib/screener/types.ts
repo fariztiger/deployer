@@ -18,11 +18,27 @@ export interface PumpToken {
   liquidityUsd: number;
   bondingCurvePct: number;
   graduated: boolean;
+  /**
+   * Safety metrics. These stay `number` so the scorer never has to handle
+   * nulls; `safetySource` records how much to trust them.
+   *
+   *   'enriched'     — real on-chain / Solscan data for this mint
+   *   'modelled'     — heuristic estimate; dev/bundler are NOT measurable
+   *                    from the DexScreener pair feed, so they are modelled
+   *   'unmeasured'   — no data at all, values are placeholders
+   */
   devHoldingPct: number;
   bundlerPct: number;
   // Module 5.2: Top-10 EXCLUDES bonding curve account & LP pool
   top10ExclCurveLpPct: number;
   uniqueBuyers5m: number;
+
+  /** Provenance for the three holding metrics above. Defaults to 'modelled'. */
+  safetySource?: 'enriched' | 'modelled' | 'unmeasured';
+  /** Per-metric provenance, for the cases where only some metrics are real. */
+  top10Source?: 'enriched' | 'modelled';
+  /** Holder count from Solscan (real), when available. */
+  holderCount?: number | null;
   buys5m: number;
   sells5m: number;
   buyVolumeSol5m: number;

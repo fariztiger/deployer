@@ -26,6 +26,8 @@ import {
 import { getTermLabel } from '@/config/terms';
 import { useToast } from './ToastProvider';
 import { AlertDialog, type AlertSpec } from './AlertDialog';
+import { BuyCoffeeModal } from './BuyCoffeeModal';
+import { FirstStepTour } from './FirstStepTour';
 import { confirmSignatureOutcome, extractSignatureFromError, isGasIssue, isMusdcIssue } from '@/lib/txStatus';
 import {
   AttentionMarket,
@@ -112,7 +114,7 @@ import {
   subscribePmAmmPools,
 } from '@/lib/pmAmmStore';
 import { BinaryPosition, TradeRecordEntry } from '@/lib/portfolioTypes';
-import { shortSignature, solscanTx } from '@/lib/explorer';
+import { scannerAccount, scannerTx, shortSignature, solscanTx } from '@/lib/explorer';
 import { HeaderBar, HeaderTab } from './HeaderBar';
 import { TermBadge } from './TermBadge';
 import { ExitPlanPanel } from './ExitPlanPanel';
@@ -313,6 +315,45 @@ export function TradingTerminal() {
   const [polyDataSource, setPolyDataSource] = useState<'SIM_FALLBACK' | 'GAMMA_LIVE'>('SIM_FALLBACK');
   const [syncingLive, setSyncingLive] = useState(false);
 
+  // Single source of truth for pulling measured (enriched) safety data for a
+  // mint. Used by BOTH the desktop table row and the mobile card, so the two
+  // views can never disagree. Merges only fields we actually got and records
+  // provenance, so the gate can label a value "est." vs measured. Never blanks
+  // an existing number -- that is what made the table look empty last time.
+  const requestEnrichment = useCallback((mint: string, source?: string) => {
+    if (source !== 'LIVE') return;
+    void fetch(`/api/pumpfun/enrich?mint=${encodeURIComponent(mint)}`)
+      .then((r) => r.json())
+      .then(
+        (d: {
+          ok?: boolean;
+          top10HoldersPct?: number | null;
+          holderCount?: number | null;
+        }) => {
+          const hasTop10 = typeof d?.top10HoldersPct === 'number';
+          const hasHolders = typeof d?.holderCount === 'number';
+          if (!hasTop10 && !hasHolders) return;
+          setTokens((prev) =>
+            prev.map((t) =>
+              t.mint === mint
+                ? {
+                    ...t,
+                    top10ExclCurveLpPct: hasTop10
+                      ? (d.top10HoldersPct as number)
+                      : t.top10ExclCurveLpPct,
+                    top10Source: hasTop10 ? 'enriched' : t.top10Source,
+                    holderCount: hasHolders
+                      ? (d.holderCount as number)
+                      : t.holderCount,
+                  }
+                : t
+            )
+          );
+        }
+      )
+      .catch(() => {});
+  }, []);
+
   // Markets State (Binary LMSR + Attention Perps)
   const [binaryMarkets, setBinaryMarkets] = useState<BinaryMarket[]>(INITIAL_BINARY_MARKETS);
   const [attentionMarkets, setAttentionMarkets] = useState<AttentionMarket[]>(INITIAL_ATTENTION_MARKETS);
@@ -322,6 +363,8 @@ export function TradingTerminal() {
   const [trackedWallets, setTrackedWallets] = useState<TrackedAlphaWallet[]>(DEFAULT_TRACKED_WALLETS);
   const [webhookEvents, setWebhookEvents] = useState<AlphaWebhookFeedItem[]>([]);
   const [autoGuardOnCabal, setAutoGuardOnCabal] = useState(true);
+  const [coffeeOpen, setCoffeeOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
 
   // Smart Alerts State (Module 2)
   const [alertDrawerOpen, setAlertDrawerOpen] = useState(false);
@@ -1164,7 +1207,7 @@ export function TradingTerminal() {
           setOrderFeedback(`On-chain swap failed: ${error ?? 'transaction rejected'}`);
           toast.error('On-chain swap rejected', error ?? 'The network rejected the transaction. No Paper fill was created.');
         } else {
-          setOrderFeedback(`Swap submitted, confirmation pending · ${shortSignature(signature)}. Check Solscan before retrying.`);
+          setOrderFeedback(`Swap submitted, confirmation pending · ${shortSignature(signature)}. Check the Scanner before retrying.`);
         }
       }).catch(() => undefined);
     } catch (err) {
@@ -1770,6 +1813,8 @@ export function TradingTerminal() {
         }}
         ogStatus={ogStatus}
         onOpenOgModal={() => setShowOgModal(true)}
+        onOpenTour={() => setTourOpen(true)}
+        onOpenCoffee={() => setCoffeeOpen(true)}
       />
 
       {/* Unified Mindshare Movers Ticker Bar */}
@@ -2115,9 +2160,13 @@ export function TradingTerminal() {
                     >
                       <button
                         type="button"
-                        onClick={() =>
-                          setExpandedMint(isExpanded ? null : ev.token.mint)
-                        }
+                        onClick={() => {
+                          const nextMint = isExpanded ? null : ev.token.mint;
+                          setExpandedMint(nextMint);
+                          if (nextMint) {
+                            requestEnrichment(nextMint, ev.token.source);
+                          }
+                        }}
                         className="flex w-full items-center justify-between gap-2 text-left"
                       >
                         <span className="flex min-w-0 items-center gap-2">
@@ -2143,6 +2192,14 @@ export function TradingTerminal() {
                               {ev.failedGateCount > 0 && (
                                 <span className="shrink-0 rounded bg-rose-500/20 px-1 py-0.5 font-mono text-[8px] font-bold text-rose-300">
                                   {ev.failedGateCount} fail
+                                </span>
+                              )}
+                              {ev.token.top10Source === 'enriched' && (
+                                <span
+                                  className="shrink-0 rounded bg-[#00F0FF]/15 px-1 py-0.5 font-mono text-[8px] font-bold text-[#00F0FF]"
+                                  title="Top-10 holders measured on-chain via Solscan"
+                                >
+                                  measured
                                 </span>
                               )}
                             </span>
@@ -2253,21 +2310,8 @@ export function TradingTerminal() {
                             onClick={() => {
                               const nextMint = isExpanded ? null : ev.token.mint;
                               setExpandedMint(nextMint);
-                              if (nextMint && ev.token.source === 'LIVE') {
-                                void fetch(`/api/pumpfun/enrich?mint=${encodeURIComponent(nextMint)}`)
-                                  .then((r) => r.json())
-                                  .then((d: { ok?: boolean; top10HoldersPct?: number | null }) => {
-                                    if (d.ok && typeof d.top10HoldersPct === 'number') {
-                                      setTokens((prev) =>
-                                        prev.map((t) =>
-                                          t.mint === nextMint
-                                            ? { ...t, top10ExclCurveLpPct: d.top10HoldersPct as number }
-                                            : t
-                                        )
-                                      );
-                                    }
-                                  })
-                                  .catch(() => {});
+                              if (nextMint) {
+                                requestEnrichment(nextMint, ev.token.source);
                               }
                             }}
                             className={`cursor-pointer transition ${
@@ -2670,7 +2714,9 @@ export function TradingTerminal() {
           )}
 
           {/* TAB 4B: FULL $PREDICT pm-AMM ON-CHAIN ARENA */}
-          {leftTab === 'pm_amm_arena' && <PmAmmArena />}
+          {leftTab === 'pm_amm_arena' && (
+            <PmAmmArena onOpenPortfolio={() => handleHeaderTab('portfolio')} />
+          )}
 
           {/* TAB 5: ATTENTION PERPS (Restored 2-Column Big Telemetry Cards + Shock/Surge Triggers) */}
           {leftTab === 'perps' && (
@@ -3044,12 +3090,12 @@ export function TradingTerminal() {
                     Get SOL <ExternalLink className="h-2.5 w-2.5" />
                   </a>
                   <a
-                    href={`https://solscan.io/account/${burnerPubkey}?cluster=devnet`}
+                    href={scannerAccount(burnerPubkey ?? '', 'devnet')}
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex items-center gap-1 rounded-lg border border-white/15 px-2 py-1 font-bold text-slate-300"
                   >
-                    Solscan <ExternalLink className="h-2.5 w-2.5" />
+                    Scanner <ExternalLink className="h-2.5 w-2.5" />
                   </a>
                 </div>
                 <p className="mt-2 text-[10px] leading-snug text-slate-400">
@@ -3113,6 +3159,16 @@ export function TradingTerminal() {
       />
 
       <AlertDialog alert={tradeAlert} onClose={() => setTradeAlert(null)} />
+
+      {/* Founder Appreciation — Buy Me a Coffee (Solana Mainnet) */}
+      <BuyCoffeeModal open={coffeeOpen} onClose={() => setCoffeeOpen(false)} />
+
+      {/* FirstStep Interactive Spotlight Tour (Simple + Advanced Tracks) */}
+      <FirstStepTour
+        open={tourOpen}
+        onClose={() => setTourOpen(false)}
+        onSelectTab={handleHeaderTab}
+      />
     </div>
   );
 }

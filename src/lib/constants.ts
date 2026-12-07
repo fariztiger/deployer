@@ -1,129 +1,9 @@
+import { getSiteOrigin } from './siteOrigin';
+
 export const TREASURY_WALLET = 'FiS6qMJDStCdmYFA1cAJLyJzyktkknDNLx62sAfNgLLT';
-export const CROWDFUND_TARGET_SOL = 1000;
-export const SOVEREIGN_PREDICT_URL =
-  process.env.NEXT_PUBLIC_SITE_URL || 'https://tsp-sp.vercel.app';
+export const FOUNDER_COFFEE_WALLET = 'EbNpPE574TXYdwExiCayrhWekNntx6dCTsNSWHgPDyaA';
+export const SOVEREIGN_PREDICT_URL = getSiteOrigin();
 export const SOVEREIGN_SCREENER_URL = 'https://sovereign-screener.vercel.app';
-export const SOLANA_MEMO_PROGRAM_ID = 'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr';
-
-export interface CrowdfundMilestone {
-  tier: string;
-  label: string;
-  goalSol: number;
-  progressMarkerPct: number;
-  accent: string;
-  enDesc: string;
-  bmDesc: string;
-}
-
-export const CROWDFUND_MILESTONES: CrowdfundMilestone[] = [
-  {
-    tier: 'Tier 1',
-    label: 'Genesis Goal',
-    goalSol: 250,
-    progressMarkerPct: 25,
-    accent: '#00F0FF',
-    enDesc: 'Mainnet-Beta launch with initial seed liquidity & curated community markets.',
-    bmDesc: 'Pelancaran Mainnet Beta dengan kecairan awal (seed liquidity) & pasaran komuniti terpilih.',
-  },
-  {
-    tier: 'Tier 2',
-    label: 'Liquidity Expansion',
-    goalSol: 500,
-    progressMarkerPct: 50,
-    accent: '#B829EA',
-    enDesc: 'Deeper seed liquidity pools & full Solana Blinks integration on X (Twitter).',
-    bmDesc: 'Perluasan kolam kecairan (deeper seed pools) & integrasi penuh Solana Blinks di X (Twitter).',
-  },
-  {
-    tier: 'Tier 3',
-    label: 'Full Audit & Permissionless',
-    goalSol: 1000,
-    progressMarkerPct: 100,
-    accent: '#14F195',
-    enDesc: 'Complete third-party smart contract security audit & permissionless market creation.',
-    bmDesc: 'Audit keselamatan kontrak pintar pihak ketiga sepenuhnya & pembukaan penciptaan pasaran tanpa kebenaran (permissionless).',
-  },
-];
-
-export interface BackerRewardTier {
-  id: string;
-  title: string;
-  rangeLabel: string;
-  minSol: number;
-  maxSol: number | null;
-  presetSol: number;
-  accent: string;
-  badge: string;
-  enPerks: string[];
-  bmPerks: string[];
-}
-
-export const BACKER_REWARD_TIERS: BackerRewardTier[] = [
-  {
-    id: 'early-scout',
-    title: 'Early Scout',
-    rangeLabel: '0.5 – 4.9 SOL',
-    minSol: 0.5,
-    maxSol: 4.9999,
-    presetSol: 0.5,
-    accent: '#00F0FF',
-    badge: '1.5x Multiplier',
-    enPerks: [
-      '0% Trading Fees (3 months)',
-      '1.5x Future Points Multiplier',
-      'On-Chain Genesis Backer Badge',
-    ],
-    bmPerks: [
-      '0% Yuran Dagangan (3 bulan)',
-      '1.5x Points Multiplier untuk masa hadapan',
-      'Lencana Genesis',
-    ],
-  },
-  {
-    id: 'market-architect',
-    title: 'Market Architect',
-    rangeLabel: '5 – 24.9 SOL',
-    minSol: 5,
-    maxSol: 24.9999,
-    presetSol: 5,
-    accent: '#B829EA',
-    badge: '2.5x Multiplier',
-    enPerks: [
-      '0% Trading Fees (12 months)',
-      '2.5x Future Points Multiplier',
-      'Early Market Creation Rights',
-      'VIP Access to Sovereign Screener',
-    ],
-    bmPerks: [
-      '0% Yuran Dagangan (12 bulan)',
-      '2.5x Points Multiplier',
-      'Hak Cipta Pasaran Awal',
-      'Akses VIP Sovereign Screener',
-    ],
-  },
-  {
-    id: 'founding-backer',
-    title: 'Sovereign Founding Backer',
-    rangeLabel: '25+ SOL',
-    minSol: 25,
-    maxSol: null,
-    presetSol: 25,
-    accent: '#14F195',
-    badge: '4x + SOL Rev Share',
-    enPerks: [
-      '0% Lifetime Trading Fees',
-      '4x Future Points Multiplier',
-      'Protocol Fee Revenue Share (SOL)',
-      'Direct Founder Advisory Slot',
-    ],
-    bmPerks: [
-      '0% Yuran Seumur Hidup',
-      '4x Points Multiplier',
-      'Perkongsian Hasil Yuran Protokol (SOL Revenue Share)',
-      'Slot Perundingan Terus',
-    ],
-  },
-];
 
 export type ClusterMode = 'mainnet-beta' | 'devnet';
 
@@ -172,12 +52,12 @@ export const ROADMAP_PHASES = [
     status: 'Active Milestone',
     accent: '#14F195',
     title: 'Dual-Engine MVP & Devnet Core',
-    summary: 'Ship interactive LMSR Binary & 0–100 Attention Index terminal, wallet onboarding, and community crowdfund portal.',
+    summary: 'Ship interactive LMSR Binary & 0–100 Attention Index terminal, wallet onboarding, and live Solana Devnet pm-AMM Arena.',
     deliverables: [
       'Interactive LMSR pricing & slip-free simulation terminal',
       '0–100 Attention Mindshare Index model & synthetic sparklines',
-      'Solana Wallet Adapter (Phantom, Solflare, Backpack) integration',
-      '1,000 SOL transparent on-chain treasury crowdfund',
+      'Solana Wallet Adapter + WalletConnect (Reown AppKit) integration',
+      'Live Devnet pm-AMM Arena (@pm-amm/sdk) + Sovereign Scan + /blink runner',
     ],
   },
   {
@@ -228,8 +108,8 @@ export const PROTOCOL_DOCS = [
     badge: 'PDF · Overview',
     href: '/docs/Sovereign_Predict_Pitch_Deck-v2.pdf',
     description:
-      'Executive overview covering dual-engine market architecture, Solana speed advantage, tokenless crowdfund mechanics, and go-to-market flywheel.',
-    highlights: ['Dual-Engine Thesis', 'Solana Sub-Second UX', 'Use of Funds & Milestones'],
+      'Executive overview covering dual-engine market architecture, Solana speed advantage, Devnet pm-AMM execution, and post-hackathon Wink roadmap.',
+    highlights: ['Dual-Engine Thesis', 'Solana Sub-Second UX', 'Roadmap & Milestones'],
   },
   {
     id: 'whitepaper',

@@ -25,15 +25,15 @@ export const HACKATHON_WALLET_NAME = 'Hackathon Wallet' as WalletName<'Hackathon
 type TxOrVersioned = Transaction | VersionedTransaction;
 
 /**
- * Hidden Judge / Hackathon Demo Wallet Adapter.
+ * Restricted Judge / Hackathon Devnet Wallet Adapter.
  *
  * Strictly gated behind `loadJudgeKeypairIfUnlocked()`. If the user has not
- * unlocked via `?judge=<passphrase>` or the secret Judge Passphrase input,
- * `connect()` refuses to load or invent any keypair.
+ * unlocked via the in-app Judge Passphrase input, `connect()` refuses to load
+ * or invent any keypair.
  */
 export class HackathonWalletAdapter extends BaseWalletAdapter<'Hackathon Wallet'> {
   name = HACKATHON_WALLET_NAME;
-  url = 'https://tsp-sp.vercel.app';
+  url = 'https://tspsp.vercel.app';
   icon = '/images/logo-square.png';
   readyState = WalletReadyState.Loadable;
   supportedTransactionVersions: SupportedTransactionVersions = null;

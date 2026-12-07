@@ -12,8 +12,6 @@ import {
   SwapDirection,
   mapAnchorError,
   randomU48,
-  solscanAccountUrl,
-  solscanTxUrl,
 } from '@pm-amm/sdk';
 import { formatTimeRemaining, simulateLpDeposit } from '@pm-amm/sdk/math';
 import {
@@ -57,7 +55,7 @@ import { PmAmmPaperDesk } from './PmAmmPaperDesk';
 import { TradeModeBadge, deriveTradeMode } from './TradeModeBadge';
 import { AlertDialog, type AlertSpec } from './AlertDialog';
 import { confirmSignatureOutcome, extractSignatureFromError, isGasIssue, isMusdcIssue } from '@/lib/txStatus';
-import { solscanAccount, solscanTx } from '@/lib/explorer';
+import { scannerAccount, scannerTx, solscanAccount, solscanTx } from '@/lib/explorer';
 import {
   appendPmAmmLedger,
   publishPmAmmPools,
@@ -88,6 +86,7 @@ interface UserMarketBalances {
 
 interface PmAmmArenaProps {
   prefillQuestion?: string;
+  onOpenPortfolio?: () => void;
 }
 
 const SWAP_DIRECTIONS: { id: SwapDirection; label: string; short: string; inUnit: 'mUSDC' | 'YES' | 'NO'; outUnit: 'YES' | 'NO' | 'mUSDC' }[] = [
@@ -99,7 +98,7 @@ const SWAP_DIRECTIONS: { id: SwapDirection; label: string; short: string; inUnit
   { id: 'noToYes', label: 'Flip NO → YES (0% Fee)', short: 'NO→YES', inUnit: 'NO', outUnit: 'YES' },
 ];
 
-export function PmAmmArena({ prefillQuestion }: PmAmmArenaProps) {
+export function PmAmmArena({ prefillQuestion, onOpenPortfolio }: PmAmmArenaProps) {
   const wallet = useWallet();
   const execution = useExecutionMode();
   const { mode, burnerKeypair, judgeUnlocked, judgeKeypair } = execution;
@@ -118,6 +117,7 @@ export function PmAmmArena({ prefillQuestion }: PmAmmArenaProps) {
   const [amountInput, setAmountInput] = useState<string>('10');
   const [lpDepositInput, setLpDepositInput] = useState<string>('25');
   const [userPos, setUserPos] = useState<UserMarketBalances>({ yes: 0, no: 0, lpShares: 0 });
+  const [lastSimCu, setLastSimCu] = useState<{ label: string; units: number; at: string } | null>(null);
 
   // Create Market modal/drawer
   const [createOpen, setCreateOpen] = useState(false);
@@ -195,11 +195,11 @@ export function PmAmmArena({ prefillQuestion }: PmAmmArenaProps) {
         message: body,
         detail: [extra, `Signature: ${signature}`].filter(Boolean).join('\n'),
         actions: [
-          { label: 'View tx on Solscan', href: `https://solscan.io/tx/${signature}?cluster=devnet`, tone: 'primary' },
+          { label: 'View tx on Sovereign Scanner', href: scannerTx(signature, 'devnet'), tone: 'primary' },
           ...(marketAccount
             ? [
                 {
-                  label: 'View market on Solscan',
+                  label: 'View market on Sovereign Scanner',
                   href: solscanAccount(marketAccount, 'devnet'),
                   tone: 'ghost' as const,
                 },
@@ -818,7 +818,7 @@ export function PmAmmArena({ prefillQuestion }: PmAmmArenaProps) {
       if (outcome !== 'failed' && outcome !== undefined) {
         const done = describeSwap(direction, Number(amountInput), quotePreview.outHuman, selectedMarket.decoded.name);
         const sig = extractSignatureFromError(err);
-        if (sig) showReceipt(done.title, done.body, sig, outcome === 'pending' ? 'Not yet confirmed by the cluster — check Solscan before retrying.' : 'Landed after a slow client confirm.');
+        if (sig) showReceipt(done.title, done.body, sig, outcome === 'pending' ? 'Not yet confirmed by the cluster — check the Scanner before retrying.' : 'Landed after a slow client confirm.');
       }
     } finally {
       setTxPending(null);
@@ -875,6 +875,13 @@ export function PmAmmArena({ prefillQuestion }: PmAmmArenaProps) {
           detail: logs.slice(-10).join('\n') || JSON.stringify(sim.value.err),
         });
       } else {
+        if (typeof sim.value.unitsConsumed === 'number') {
+          setLastSimCu({
+            label: 'Swap (1 mUSDC → YES)',
+            units: sim.value.unitsConsumed,
+            at: new Date().toLocaleTimeString(),
+          });
+        }
         setTradeResult({
           kind: 'success',
           title: 'Simulated swap passed',
@@ -1103,7 +1110,7 @@ export function PmAmmArena({ prefillQuestion }: PmAmmArenaProps) {
       } else {
         pushStatus({
           kind: 'ok',
-          text: `Deploy sent · tx ${res.signature} · market #${res.marketId} · PDA ${res.marketPda}. The cluster has not confirmed within 30s — the hash and PDA above are real, check Solscan.`,
+          text: `Deploy sent · tx ${res.signature} · market #${res.marketId} · PDA ${res.marketPda}. The cluster has not confirmed within 30s — the hash and PDA above are real, check the Scanner.`,
           sig: res.signature,
         });
       }
@@ -1170,11 +1177,13 @@ export function PmAmmArena({ prefillQuestion }: PmAmmArenaProps) {
     }
   };
 
+  // Copy OUR blink page, not dial.to. dial.to returns DEPLOYMENT_PAUSED on its
+  // own root URL, so a dial.to link is a dead link: it looks like our Blink is
+  // broken when the only thing broken is the third-party viewer.
   const copyBlink = async (marketPda: string) => {
-    const actionApi = `${SOVEREIGN_PREDICT_URL}/api/actions/pm-amm?cluster=devnet&market=${encodeURIComponent(marketPda)}`;
-    const dialUrl = `https://dial.to/?action=${encodeURIComponent(`solana-action:${actionApi}`)}`;
+    const blinkUrl = `${SOVEREIGN_PREDICT_URL}/blink?cluster=devnet&market=${encodeURIComponent(marketPda)}`;
     try {
-      await navigator.clipboard.writeText(dialUrl);
+      await navigator.clipboard.writeText(blinkUrl);
       setCopiedKey(marketPda);
       setTimeout(() => setCopiedKey(null), 1800);
     } catch {
@@ -1193,7 +1202,7 @@ export function PmAmmArena({ prefillQuestion }: PmAmmArenaProps) {
   );
 
   const shareText = (label: string, sig: string) =>
-    `Sovereign Predict · $PREDICT pm-AMM on Solana Devnet\n${label}\n${sig.startsWith('paper') ? 'Paper execution (simulated)' : `https://solscan.io/tx/${sig}?cluster=devnet`}`;
+    `Sovereign Predict · $PREDICT pm-AMM on Solana Devnet\n${label}\n${sig.startsWith('paper') ? 'Paper execution (simulated)' : `${SOVEREIGN_PREDICT_URL}/scanner/tx/${sig}?cluster=devnet`}`;
 
   const handleShare = async (label: string, sig: string) => {
     try {
@@ -1327,7 +1336,7 @@ export function PmAmmArena({ prefillQuestion }: PmAmmArenaProps) {
       {mode !== 'paper' && (
         <div className="glass-card flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4">
           <div className="flex flex-wrap items-center gap-2">
-            {activePubkey && <a href={solscanAccountUrl(activePubkey.toBase58(), 'devnet')} target="_blank" rel="noreferrer" className="clay-pill inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 font-mono text-xs text-slate-200 hover:text-[#00F0FF]">
+            {activePubkey && <a href={scannerAccount(activePubkey.toBase58(), 'devnet')} target="_blank" rel="noreferrer" className="clay-pill inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 font-mono text-xs text-slate-200 hover:text-[#00F0FF]">
               <Wallet className="h-3.5 w-3.5 text-[#00F0FF]" /> {activePubkey.toBase58().slice(0, 6)}…{activePubkey.toBase58().slice(-4)} <ExternalLink className="h-3 w-3 text-slate-400" />
             </a>}
             <span className="font-mono text-xs text-slate-300">{balances.mUsdc.toFixed(2)} mUSDC · {balances.sol.toFixed(3)} SOL</span>
@@ -1353,12 +1362,12 @@ export function PmAmmArena({ prefillQuestion }: PmAmmArenaProps) {
           </span>
           {statusNotice.sig && (
             <a
-              href={solscanTxUrl(statusNotice.sig, 'devnet')}
+              href={scannerTx(statusNotice.sig, 'devnet')}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-1 underline"
             >
-              View Solscan Devnet <ExternalLink className="h-3 w-3" />
+              View Devnet <ExternalLink className="h-3 w-3" />
             </a>
           )}
         </div>
@@ -1502,7 +1511,7 @@ export function PmAmmArena({ prefillQuestion }: PmAmmArenaProps) {
                           rel="noreferrer"
                           className="shrink-0 font-bold text-[#14F195] hover:underline"
                         >
-                          Solscan ↗
+                          Scanner ↗
                         </a>
                       </div>
                       <button
@@ -1555,11 +1564,11 @@ export function PmAmmArena({ prefillQuestion }: PmAmmArenaProps) {
                   </h4>
                 </div>
                 <a
-                  href={solscanAccountUrl(selectedMarket.decoded.publicKey, 'devnet')}
+                  href={scannerAccount(selectedMarket.decoded.publicKey, 'devnet')}
                   target="_blank"
                   rel="noreferrer"
                   className="rounded-lg border border-white/10 p-1.5 text-slate-400 hover:text-white"
-                  title="Inspect Market PDA on Solscan Devnet"
+                  title="Inspect Market PDA on Sovereign Scanner"
                 >
                   <ExternalLink className="h-4 w-4" />
                 </a>
@@ -1756,7 +1765,7 @@ export function PmAmmArena({ prefillQuestion }: PmAmmArenaProps) {
                     <span className="ml-1.5 font-normal text-[#14F195]/70">{lastReceipt.at}</span>
                   </span>
                   <a
-                    href={solscanTxUrl(lastReceipt.sig, 'devnet')}
+                    href={scannerTx(lastReceipt.sig, 'devnet')}
                     target="_blank"
                     rel="noreferrer"
                     className="shrink-0 rounded-lg border border-[#14F195]/40 px-2 py-1 font-mono text-[10px] font-bold text-[#14F195]"
@@ -1774,6 +1783,33 @@ export function PmAmmArena({ prefillQuestion }: PmAmmArenaProps) {
                   className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-xl border border-[#14F195]/50 bg-[#14F195]/15 px-4 py-2.5 font-mono text-xs font-bold text-[#14F195]"
                 >
                   <Coins className="h-4 w-4" /> Claim Winning mUSDC (1:1)
+                </button>
+              )}
+
+              {/* Compute Unit (CU) Receipt Telemetry Badge */}
+              {lastSimCu && (
+                <div className="mt-2.5 flex items-center justify-between gap-2 rounded-xl border border-[#00F0FF]/30 bg-[#00F0FF]/[0.07] px-3 py-1.5 font-mono text-[10px]">
+                  <span className="truncate text-slate-300">
+                    ⚡ CU Telemetry · <span className="text-white">{lastSimCu.label}</span>
+                  </span>
+                  <span className="shrink-0 font-bold tabular-nums text-[#00F0FF]">
+                    {lastSimCu.units.toLocaleString()} CU
+                  </span>
+                </div>
+              )}
+
+              {/* Ownership Control Shortcut -> Portfolio Redeem Pair */}
+              {onOpenPortfolio && (
+                <button
+                  type="button"
+                  onClick={onOpenPortfolio}
+                  className="mt-3 flex w-full items-center justify-between gap-2 rounded-xl border border-[#00F0FF]/25 bg-[#00F0FF]/[0.05] px-3 py-2 text-left font-mono text-[10px] text-slate-300 transition hover:border-[#00F0FF]/55 hover:text-white"
+                >
+                  <span>
+                    <RefreshCw className="mr-1.5 inline h-3 w-3 text-[#00F0FF]" />
+                    Hold YES + NO? Redeem 1:1 mUSDC (incl. expired markets)
+                  </span>
+                  <span className="shrink-0 font-bold text-[#00F0FF]">Portfolio →</span>
                 </button>
               )}
 
@@ -1905,10 +1941,10 @@ export function PmAmmArena({ prefillQuestion }: PmAmmArenaProps) {
                       </button>
                       {!r.simulated && (
                         <a
-                          href={solscanTxUrl(r.sig, 'devnet')}
+                          href={scannerTx(r.sig, 'devnet')}
                           target="_blank"
                           rel="noreferrer"
-                          aria-label="View on Solscan"
+                          aria-label="View on Sovereign Scanner"
                           className="rounded border border-[#14F195]/40 p-1 text-[#14F195]"
                         >
                           <ExternalLink className="h-3 w-3" />
@@ -2009,8 +2045,8 @@ export function PmAmmArena({ prefillQuestion }: PmAmmArenaProps) {
                     {copiedKey === selectedMarket.decoded.publicKey ? 'Copied ✓' : 'Copy Blink link'}
                   </button>
                   <p className="text-[9.5px] leading-snug text-slate-400">
-                    Scan the QR with Phantom to run this Blink on-chain. (dial.to is down — their own deployment
-                    is paused — so the preview no longer depends on it.)
+                    Scan the QR with Phantom, or open the copied link to trade. Neither depends on a
+                    third-party viewer.
                   </p>
                 </div>
               </div>

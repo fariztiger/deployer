@@ -1,7 +1,16 @@
 'use client';
 
 import Link from 'next/link';
-import { Bell, BookOpen, Droplets, KeyRound, Plus, Shield } from 'lucide-react';
+import {
+  Bell,
+  BookOpen,
+  Coffee,
+  Compass,
+  Droplets,
+  KeyRound,
+  Plus,
+  Shield,
+} from 'lucide-react';
 import { OgPassStatus, hasOgAccess } from '@/lib/ogPass';
 import { useExecutionMode } from '@/lib/executionMode';
 import { ModeSwitcher } from './ModeSwitcher';
@@ -21,6 +30,8 @@ interface HeaderBarProps {
   onOpenAlerts: () => void;
   ogStatus: OgPassStatus;
   onOpenOgModal: () => void;
+  onOpenTour?: () => void;
+  onOpenCoffee?: () => void;
 }
 
 export function HeaderBar({
@@ -35,6 +46,8 @@ export function HeaderBar({
   onOpenAlerts,
   ogStatus,
   onOpenOgModal,
+  onOpenTour,
+  onOpenCoffee,
 }: HeaderBarProps) {
   const ogUnlocked = hasOgAccess(ogStatus);
   const { mode, activeOnChainPubkey, onChainBalances } = useExecutionMode();
@@ -85,6 +98,7 @@ export function HeaderBar({
                 <button
                   key={tab.id}
                   type="button"
+                  data-tour={`nav-${tab.id}`}
                   onClick={() => onSelectTab(tab.id)}
                   aria-current={activeTab === tab.id ? 'page' : undefined}
                   className={`whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition active:scale-95 sm:text-xs ${
@@ -98,7 +112,7 @@ export function HeaderBar({
               ))}
               <Link
                 href="/glossary"
-                className="hidden items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-white/5 hover:text-[#00F0FF] lg:inline-flex"
+                className="hidden items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-white/5 hover:text-[#00F0FF] xl:inline-flex"
               >
                 <BookOpen className="h-3.5 w-3.5 text-[#B829EA]" />
                 <span>Glossary</span>
@@ -126,6 +140,7 @@ export function HeaderBar({
 
             <button
               type="button"
+              data-tour="balance-chip"
               onClick={onOpenDeposit}
               title={
                 mode === 'paper'
@@ -174,8 +189,37 @@ export function HeaderBar({
               <span className="hidden 2xl:inline">{ogUnlocked ? 'OG Active' : 'OG Pass'}</span>
             </button>
 
+            {onOpenTour && (
+              <button
+                type="button"
+                onClick={onOpenTour}
+                title="Start Interactive Quick Tour (Simple / Advanced)"
+                aria-label="Start interactive quick tour"
+                className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#00F0FF]/55 bg-[#00F0FF]/15 px-2.5 text-xs font-bold text-[#00F0FF] shadow-[0_0_16px_rgba(0,240,255,0.2)] transition hover:border-[#00F0FF] hover:bg-[#00F0FF]/25 active:scale-95"
+              >
+                <Compass className="h-3.5 w-3.5 shrink-0" />
+                <span className="hidden sm:inline">Quick Tour</span>
+              </button>
+            )}
+
+            {onOpenCoffee && (
+              <button
+                type="button"
+                data-tour="coffee-btn"
+                onClick={onOpenCoffee}
+                title="Buy Me a Coffee (Solana Mainnet)"
+                aria-label="Buy Me a Coffee on Solana"
+                className="inline-flex h-9 items-center gap-1 rounded-xl border border-amber-500/45 bg-amber-500/15 px-2.5 text-xs font-semibold text-amber-300 transition hover:border-amber-400 hover:bg-amber-500/25 active:scale-95"
+              >
+                <Coffee className="h-3.5 w-3.5 shrink-0" />
+                <span className="hidden xl:inline">Coffee</span>
+              </button>
+            )}
+
             {/* Single Exclusive Mode Switcher */}
-            <ModeSwitcher />
+            <div data-tour="mode-switcher" className="flex shrink-0 items-center">
+              <ModeSwitcher />
+            </div>
 
             {/* Mode-Aware Wallet Action */}
             <WalletButton onOpenFaucet={onOpenDeposit} />
