@@ -2,8 +2,8 @@
  * Site origin used for anything the OUTSIDE world has to call back — Blink
  * icons, action hrefs, OG cards.
  *
- * Why this exists: `SOVEREIGN_PREDICT_URL` used to fall back to a hardcoded
- * `https://tsp-sp.vercel.app`, so any environment without NEXT_PUBLIC_SITE_URL
+ * Why this exists: `SOVEREIGN_PREDICT_URL` previously fell back to a hardcoded
+ * legacy domain, so any environment without NEXT_PUBLIC_SITE_URL
  * advertised a domain that is not the site. That is how Blink clients ended up
  * rendering links to the wrong host, and a wrong host means the icon 404s and
  * the trade buttons point at a different deployment.

@@ -2,14 +2,13 @@ import { NextResponse } from 'next/server';
 
 const ACTION_JSON_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
   'Access-Control-Allow-Headers':
     'Content-Type, Authorization, Content-Encoding, Accept-Encoding, X-Accept-Action-Version, X-Accept-Blockchain-Ids',
   'Access-Control-Expose-Headers': 'X-Action-Version, X-Blockchain-Ids',
   'X-Action-Version': '2.2.1',
-  // The pm-AMM Action defaults to Devnet; the 2GRFiR7BAwTcF Action targets Mainnet.
-  // Advertise both supported networks so clients can validate each action route.
-  'X-Blockchain-Ids': 'solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1,solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp',
+  // Devnet-only pm-AMM Solana Action rules for the hackathon demo.
+  'X-Blockchain-Ids': 'solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1',
 };
 
 const ACTIONS_PAYLOAD = {
@@ -17,10 +16,6 @@ const ACTIONS_PAYLOAD = {
     {
       pathPattern: '/pm-amm',
       apiPath: '/api/actions/pm-amm',
-    },
-    {
-      pathPattern: '/2GRFiR7BAwTcF',
-      apiPath: '/api/actions/2GRFiR7BAwTcF',
     },
     {
       pathPattern: '/',

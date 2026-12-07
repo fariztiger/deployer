@@ -137,18 +137,18 @@ flowchart LR
 ### Key API Routes
 | Endpoint | Method | Purpose |
 | --- | --- | --- |
-| `/actions.json` | `GET` | Solana Actions discovery rules |
-| `/api/actions/pm-amm` | `GET` / `POST` | Live Devnet pm-AMM YES/NO Blink action (default root rule) |
-| `/api/actions/2GRFiR7BAwTcF` | `GET` / `POST` | Encoded Base58 treasury utility Blink action (`2GRFiR7BAwTcF`) |
-| `/api/2GRFiR7BAwTcF` | `GET` | On-chain treasury status & leaderboard feed (`2GRFiR7BAwTcF`) |
+| `/actions.json` | `GET` | Solana Actions discovery rules (Devnet pm-AMM only) |
+| `/api/actions/pm-amm` | `GET` / `POST` | Live Devnet pm-AMM YES/NO Blink action (fail-closed on explicit `?market=`) |
 | `/api/pumpfun/live` | `GET` | Boosted & active Pump.fun pair snapshot (DexScreener) |
 | `/api/pumpfun/enrich` | `GET` | RugCheck + RPC holder concentration + optional Solscan Pro v2 |
 | `/api/polymarket` | `GET` | Active 24h-volume Polymarket Gamma feed |
 | `/api/pm-amm/faucet` | `POST` | Devnet mUSDC test-token faucet proxy |
-| `/api/rpc` | `POST` | Hardened Solana JSON-RPC proxy |
-| `/api/alerts/notify` | `POST` | Telegram alert push relay |
-| `/api/webhooks/alpha` · `/helius` | `POST` | Real-time alpha wallet webhook ingestion |
-| `/api/og` | `GET` | Dynamic Open Graph preview cards |
+| `/api/rpc` | `POST` | Hardened Solana JSON-RPC proxy (sequential failover, batch ≤ 10, rate-limited) |
+| `/api/alerts/notify` | `POST` | Telegram alert relay (local preview by default; secret-gated when live) |
+| `/api/webhooks/alpha` · `/helius` | `POST` | Real-time Helius webhook ingestion (fail-closed unless `HELIUS_WEBHOOK_SECRET` set) |
+| `/api/og` | `GET` | Dynamic `satori + sharp` Open Graph & `800×800` Blink icon renderer |
+
+> **Security Transparency:** See [`docs/SECURITY_SNAPSHOT.md`](./docs/SECURITY_SNAPSHOT.md) for the preliminary static review remediation log, residual limitations, and RPC key-rotation notes.
 
 ---
 

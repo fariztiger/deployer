@@ -62,7 +62,7 @@ export function SolanaWalletProvider({ children }: { children: React.ReactNode }
       // Injected-provider wallets.
       new PhantomWalletAdapter(),
       new SolflareWalletAdapter(),
-      // Hidden Judge adapter — only connects if unlocked via passphrase / ?judge=
+      // Hidden Judge adapter — only connects if unlocked via in-app passphrase prompt
       new HackathonWalletAdapter(),
     ],
     []

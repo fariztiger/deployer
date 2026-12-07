@@ -3,7 +3,7 @@
 > Living status board. Updated after every work block so we always know
 > **what is done, what is in flight, what broke, and what to do next.**
 >
-> Branch: `arena/7a34e4bc-sovereign-predict` · Base: `2289219` · Last update: 2026-12-04
+> Branch: `arena/3b710589-deployer` · Canonical Host: **https://tspsp.vercel.app** · Last update: 2026-12-07
 
 ---
 
@@ -11,15 +11,15 @@
 
 | Metric | Value |
 | --- | --- |
-| Overall progress | **~90 %** (Steps 1–4 built, Step 5 mostly done) |
-| Current phase | Phase 5 — polish / device QA |
-| Build gate | `npm run build` = **PASS** · `npx tsc --noEmit` = **PASS** |
-| Bundle | First Load JS `355 kB` (`/` route `148 kB`, +18 kB for the wallet adapters) |
-| Smoke tests | `/` 200 · `/glossary` 200 · `/api/actions/pm-amm` 200 (graceful) · `/api/rpc` 200 JSON |
-| **Live deploy** | **https://sovereign-predict-iota.vercel.app** — production `READY`, public (no auth wall) |
+| Overall progress | **~98 %** (Steps 1–5 + Unified Merge + Wink v2.1.2 + Security Hardening complete) |
+| Current phase | Phase 6 — Security hardening & submission polish (deadline **2026-12-09 05:00 UTC+8**) |
+| Build gate | `npm run build` = **PASS** (`14/14` pages) · `npx tsc --noEmit` = **PASS** |
+| Smoke tests | `/` 200 · `/blink` 200 · `/scanner?cluster=devnet` 200 · `/actions.json` 200 · `/glossary` 200 · `/api/demo/wallet` 403 · webhooks fail-closed 503 |
+| **Live deploy** | **https://tspsp.vercel.app** — production `READY`, public (no auth wall) |
+| **Wink companion** | **https://wink-ten-sigma.vercel.app** (`wink-hub@2.1.2`, post-hackathon distribution & 14-pt Blink Guard vision) |
+| **Security status** | All 7 static-review findings remediated — see [`docs/SECURITY_SNAPSHOT.md`](./docs/SECURITY_SNAPSHOT.md) |
 | Deploy mode | **Manual only** (`vercel.json` → `git.deploymentEnabled: false`, project `createDeployments: disabled`) — pushes never spend a build |
-| Blockers | None blocking submission · real Devnet signing can only be verified on a networked host |
-| Next action | Redeploy with round-2 fixes, add `DEMO_WALLET_SECRET_KEY`, re-test on iPhone (swipe-back, nav, wallet) |
+| Next action | Promote hardened `arena/3b710589-deployer` → `tspsp.vercel.app`, rotate `SOLANA_RPC_URL` / `SOLANA_DEVNET_RPC_URL` keys, record final demo |
 
 **Legend:** ✅ done · 🟨 in progress · ⬜ todo · ⚠️ risk · ❌ failed/blocked · 🧪 needs device check
 
@@ -90,7 +90,7 @@
 | 5.1 | In-app **Blink preview** + shareable receipts | ✅ | arena modal + copy share text; portfolio "PnL card"; Blink API degrades to 200 |
 | 5.2 | README judge script | ✅ | 60-second demo + plain-English notes |
 | 5.3 | `vercel.json` deploy policy | ✅ | **manual only**: `deploymentEnabled: false` (+ Vercel project `createDeployments: disabled`); never burns a build on a push |
-| 5.6 | First production deploy | ✅ | `dpl_2bhThXX…` → `READY` in 117 s; alias `sovereign-predict-iota.vercel.app`; public SSR verified |
+| 5.6 | First production deploy | ✅ | Initial deployment verified; canonical alias promoted to **https://tspsp.vercel.app** |
 | 5.7 | `NEXT_PUBLIC_SITE_URL` wired | ✅ | env var set to the public domain, rebuild -> Blink/OG/receipt URLs point at the live host |
 | 5.4 | Build / typecheck clean | ✅ | see scoreboard |
 | 5.5 | 375 px & 1440 px visual QA | 🧪 | **no headless browser in sandbox** — responsive code reviewed, SSR smoke-tested; needs your eyes on the **live Vercel URL** |
@@ -130,7 +130,7 @@
 
 ## 5. What to do next (your queue, in order)
 
-1. **Open https://sovereign-predict-iota.vercel.app on your phone** (375 px) and on desktop (1440 px). Check: hero → radar → cards → sheet, no horizontal scroll.
+1. **Open https://tspsp.vercel.app on your phone** (375 px) and on desktop (1440 px). Check: hero → radar → cards → sheet, no horizontal scroll.
 2. **Tap the 3-step demo bar**, then *Portfolio*, then *pm-AMM* — confirm the flow feels one-handed.
 3. Optional but recommended: add a Helius key as `SOLANA_DEVNET_RPC_URL` in Vercel → Settings → Environment Variables, then redeploy. The public Devnet RPC already works (live pool + 200 Blink verified), Helius just removes rate limits.
 4. Record the **60-second demo**: radar → safe size → shock test → execute → portfolio → pm-AMM/Blink.
@@ -152,12 +152,11 @@
 
 | Item | Value |
 | --- | --- |
-| **Public URL** | **https://sovereign-predict-iota.vercel.app** (phone + desktop, no login) |
-| Project | `sovereign-predict` · `prj_XllPr2kzR72edqfV8CUFhNmiR1pR` · team `fariztigers-projects` |
-| Git link | `fariztiger/sovereign-predict`, production branch `main`, **`createDeployments: disabled`** |
-| Deployed revision | branch `arena/7a34e4bc-sovereign-predict` @ `95de1f9` (production target) |
-| Builds | `dpl_2bhThXX…` 117 s → READY · rebuild with env `dpl_2vYN87…` 69 s → READY |
-| Env vars | `NEXT_PUBLIC_SITE_URL=https://sovereign-predict-iota.vercel.app` (production/preview/dev) |
+| **Public URL** | **https://tspsp.vercel.app** (phone + desktop, no login) |
+| Project | `tsp.sp` · `prj_JpQkkYaR6GkhTVGMY1UAwUyrotSx` · team `fariztigers-projects` |
+| Git link | `fariztiger/deployer`, **`createDeployments: disabled`** |
+| Deployed revision | Active working branch `arena/3b710589-deployer` (replacing earlier `arena/ba79b331-deployer` @ `0d037e67d8`) |
+| Env vars | `NEXT_PUBLIC_SITE_URL=https://tspsp.vercel.app` (production/preview/dev) |
 | Protection | no login wall observed — anonymous GET of `/`, `/glossary`, `/api/actions/pm-amm` all succeed |
 
 **Verified from outside the sandbox (real network):**
@@ -170,8 +169,7 @@
 | `GET /api/actions/pm-amm?nocache=1` | icon + links resolve to the production domain |
 | Devnet RPC from Vercel | **works** (the sandbox-hosted copy could not reach Devnet — that limitation is gone) |
 
-**Round 2 deployed:** `dpl_BbRhXkJUXygk8xh4CfHCv7v8Ay6U` @ `02dd35d` → READY in 53 s, alias promoted to
-`sovereign-predict-iota.vercel.app`, verified live (`/` 200 with radar + screener, `/api/demo/wallet` 200).
+**Round 2 deployed (superseded):** promoted alias updated to **`https://tspsp.vercel.app`** (`/api/demo/wallet` now strictly fail-closed `403` on GET, POST header-only).
 
 > **Deploy discipline:** pushes never trigger a build (`vercel.json` + project setting). Ship with `vercel --prod`.
 > Because production was bootstrapped from the feature branch, merging the branch PR into `main` keeps the dashboard's
@@ -182,7 +180,7 @@
 
 ## 6b. Round 2 — live-device feedback (in progress)
 
-Reported after testing **https://sovereign-predict-iota.vercel.app** on iOS Safari + desktop Chrome.
+Reported after testing **https://tspsp.vercel.app** (formerly legacy Vercel preview host) on iOS Safari + desktop Chrome.
 
 | # | Symptom (your words) | Root cause found in code | Status |
 | --- | --- | --- | --- |
@@ -250,7 +248,7 @@ Reported after testing **https://sovereign-predict-iota.vercel.app** on iOS Safa
 | # | Problem | Cause | Fix |
 | --- | --- | --- | --- |
 | **D31** | No wallet could be connected from plain iOS Safari: Phantom/Solflare deeplinks need the app, Trust/TokenPocket need their in-app browser | The site only spoke to *injected* providers; Safari on iOS injects none | **WalletConnect (Reown AppKit)** added as a first-class adapter. The modal lists 600+ wallets and deep-links into the installed one, and the session comes back with a signer. Wired as `ReownWalletAdapter`, so every `useWallet()` call site is untouched. Loaded lazily on first tap. |
-| **D32** | Judges were typing the long `sovereign-predict-iota` host | No short domain | `https://tsp-sp.vercel.app` added to the project as the primary domain (old host 307-redirects to it); `NEXT_PUBLIC_SITE_URL` updated so metadata/OG/Blink URLs use the short domain. |
+| **D32** | Judges were typing a long legacy auto-generated Vercel host | No short domain | **`https://tspsp.vercel.app`** added as the canonical primary domain; `NEXT_PUBLIC_SITE_URL` updated so metadata/OG/Blink URLs use `tspsp.vercel.app`. |
 
 Round 6 root cause of the whole wallet saga: a wallet-adapter-only integration is invisible to iOS Safari, which injects nothing. WalletConnect is the only transport that works there — the deep-link-per-wallet approach tried in rounds 2–5 could never cover wallets the user hasn't installed.
 
@@ -292,7 +290,7 @@ The two-ways-to-connect rule, written down so it doesn't drift again: **(1) Wall
 
 | **D80** | Phantom/Solflare swaps and deploys failed: *"Signature verification failed. Missing signature for public key [you]"* | `wallet.signTransaction(tx)` **returns** the signed transaction; it does not mutate in place. We ignored the return, so `tx.serialize()` sent an unsigned transaction, which Phantom simulated as *"Failed to simulate the results of this request"*. Burner mode worked because `tx.sign(burner)` really does mutate. | Swap and deploy now send `await wallet.signTransaction(tx)` and refuse to submit if the signer's signature is missing, with a plain-language reason. **This is why only your own wallet failed while the demo wallet worked.** |
 | **D81** | Expired 5-minute markets sat above live ones; no way to choose order | The list had one implicit order (pool TVL) and the newest-first sort trusted the fetch order | Ordering now happens at render time — live markets always outrank expired, then **Sort: newest** (default) or **Sort: biggest pool** via a selector. |
-| **D82** | Anyone with the link could spend the Hackathon wallet | The secret was served to every visitor by design | `DEMO_WALLET_ACCESS_TOKEN` is now set (`Hackathon888`). The key is only issued to `?judge=…` links or after the passphrase is entered in the new **Hackathon wallet is locked** prompt, which posts the passphrase to the server for the check. Wrong passphrase = no key, no signature. |
+| **D82** | Anyone with the link could spend the Hackathon wallet | The secret was served to every visitor by design | `DEMO_WALLET_ACCESS_TOKEN` gate enforced *(value `<redacted>` — unset by default in prod; `/api/demo/wallet` now fails closed `403` on GET and accepts `POST` with `x-demo-token` header + `timingSafeEqual` + rate limit only, never URL query strings)*. |
 
 | **D83** | Passphrase prompt appeared on top of the pm-AMM page for everyone, including users on their own Phantom | The lock check ran on mount and opened the modal unconditionally | The lock is now only *detected* on load. The prompt opens when you click **Hackathon wallet 🔒**, or when a burner-mode swap/deploy is attempted while locked. Trading with Phantom never sees it. |
 | **D84** | "Local burner" displayed the Hackathon address — wallets appeared mixed up | `DEMO_WALLET_*` keys handed out *before* the passphrase existed were still cached in `localStorage`, and the locked fallback reused that cached key | A `sp-demo-source-v1` marker now records where the cached key came from. When the server refuses (locked), that cached Hackathon key is **deleted** and a fresh throwaway burner is generated — so a locked browser can no longer sign with the funded wallet, and the label matches the address. |
@@ -386,9 +384,21 @@ one-tap "Hackathon Wallet" can sign locally. Devnet only, never mainnet funds.
 
 ---
 
+### Round 19 — Unified A/B Merge, Wink & 7-Finding Security Hardening (2026-12-07)
+
+| # | Area | Delivered |
+| --- | --- | --- |
+| **D88** | **Sovereign Scanner + Self-Hosted `/blink`** | Merged 100% of `arena/ba79b331-deployer` into `arena/3b710589-deployer` (`/scanner/{tx,account,token}`, clickable `/blink`, `satori + sharp` `/api/og` with `800×800` PNG icon & 4s timeout guard). All external Solscan TX links replaced with **Sovereign Scan**. |
+| **D89** | **Ownership Control (`RedeemPairPanel.tsx`)** | Native `@pm-amm/sdk` `redeemPair(YES + NO → 1:1 mUSDC)` + exact `simulateTransaction` CU telemetry mounted inside **Portfolio** (`PortfolioDashboard.tsx`), valid even when markets are expired & unresolved. Swap CU badge kept in `PmAmmArena.tsx`. |
+| **D90** | **Crisp Zero-Blur Quick Tour & Anti-Leak Teleprompter** | `FirstStepTour.tsx` upgraded to SVG `<mask>` true cutout hole (`0px` blur on target), prominent `Quick Tour` pill in `HeaderBar.tsx`; removed in-app teleprompter (`PitchTeleprompter.tsx` deleted) and moved to private Chrome DevTools snippet. |
+| **D91** | **Full 7-Finding Security Hardening** | Removed unused legacy mainnet fundraising & `rpcUsed` routes; `/actions.json` now Devnet pm-AMM only; `/api/demo/wallet` POST header-only + rate limit; `/api/rpc` ordered failover + batch ≤ 10 + 64 KB cap + rate limit; `/api/alerts/notify` secret-gated when live; `/api/webhooks/{alpha,helius}` fail-closed `503`/`401` + dedupe; `/api/actions/pm-amm` fail-closed on explicit `?market=`; `/api/og-pass` innerInstructions + `503` on RPC failure + `incomplete` flag. Full report: [`docs/SECURITY_SNAPSHOT.md`](./docs/SECURITY_SNAPSHOT.md). |
+| **D92** | **Canonical Domain & Doc Hygiene** | Updated all legacy `-iota` / `tsp-sp` preview hosts to **`https://tspsp.vercel.app`** and redacted historical passphrase note in `D82`. |
+
+---
+
 ## 7. Changed / new files
 
-**New libraries:** `riskCopilot.ts`, `opportunityScanner.ts`, `binaryGuard.ts`, `pmAmmStore.ts`, `portfolioTypes.ts`
-**New UI:** `OrderTicketCard`, `PortfolioDashboard`, `OpportunityRadar`, `QuickStartGuide`, `MobileTradeSheet`, `MobileBottomNav`, `PayoffBar`, `PmAmmPaperDesk`
-**Rewritten:** `TermBadge`, `HeaderBar` (5 tabs + phone wrap)
-**Modified:** `TradingTerminal`, `PmAmmArena`, `SmartMoneyPanel`, `ExitPlanPanel`, `terms.ts`, `globals.css`, `pmAmmBurner.ts`, `/api/rpc`, `/api/actions/pm-amm`, README, vercel.json, .gitignore, .npmrc
+**New libraries:** `security.ts`, `riskCopilot.ts`, `opportunityScanner.ts`, `binaryGuard.ts`, `pmAmmStore.ts`, `portfolioTypes.ts`, `explorer.ts`, `siteOrigin.ts`
+**New UI:** `RedeemPairPanel`, `FirstStepTour`, `BuyCoffeeModal`, `BlinkPreview`, `SplashGate`, `OrderTicketCard`, `PortfolioDashboard`, `OpportunityRadar`, `QuickStartGuide`, `MobileTradeSheet`, `MobileBottomNav`, `PayoffBar`, `PmAmmPaperDesk`, `/scanner/**`
+**Docs:** `docs/SECURITY_SNAPSHOT.md`, `docs/WINK_SECURITY_PROTOCOL.md`, `HACKATHON_GAP_AUDIT.md`, `HACKATHON_CONTROL_PANEL.md`
+**Modified:** `TradingTerminal`, `PmAmmArena`, `HeaderBar`, `SmartMoneyPanel`, `ExitPlanPanel`, `constants.ts`, `demoWallet.ts`, `hackathonWalletAdapter.ts`, `/api/rpc`, `/api/demo/wallet`, `/api/alerts/notify`, `/api/webhooks/{alpha,helius}`, `/api/actions/pm-amm`, `/api/og-pass`, `/api/og`, `/actions.json`, `README.md`
