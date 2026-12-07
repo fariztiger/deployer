@@ -5,8 +5,8 @@
 >
 > Branch: `arena/3b710589-deployer` · Canonical Host: **https://tspsp.vercel.app** · Last update: 2026-12-07
 
----
-![Time Out Stand Down.](./public/images/unnamed(8).jpg)
+![Time Out Stand Down.](./public/images/x.jpg)
+
 ## 0. Scoreboard
 
 | Metric | Value |
