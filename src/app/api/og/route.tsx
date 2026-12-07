@@ -130,14 +130,25 @@ function wrapQuestion(raw: string): string[] {
 async function fetchMarket(origin: string, market: string | null, cluster: string) {
   const query = new URLSearchParams({ cluster });
   if (market) query.set('market', market);
-  const res = await fetch(`${origin}/api/actions/pm-amm?${query.toString()}`, {
-    cache: 'no-store',
-  });
-  if (!res.ok) throw new Error(`action route returned ${res.status}`);
-  return (await res.json()) as {
-    title?: string;
-    description?: string;
-  };
+  // X gives a card image a short budget before it gives up and falls back to a
+  // small summary card. A market lookup that waits on a slow RPC can outlast
+  // that budget, which reads as "our og:image is broken". Bound it, and let the
+  // caller fall back to the placeholder card.
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 4000);
+  try {
+    const res = await fetch(`${origin}/api/actions/pm-amm?${query.toString()}`, {
+      cache: 'no-store',
+      signal: controller.signal,
+    });
+    if (!res.ok) throw new Error(`action route returned ${res.status}`);
+    return (await res.json()) as {
+      title?: string;
+      description?: string;
+    };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** Pull the numbers back out of the action description, so the card can never

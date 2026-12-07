@@ -22,7 +22,7 @@ export async function generateMetadata({
   // Bump this to produce a URL X has never cached. X keys its card cache on the
   // PAGE url, not the image url, so an edited og:image alone changes nothing on
   // a link that was already unfurled — the old card keeps coming back.
-  const PAGE_VERSION = '2';
+  const PAGE_VERSION = '3';
 
   // Absolute, from the request that is actually serving this page. X requires an
   // absolute image URL, and building it from the request means a custom domain
