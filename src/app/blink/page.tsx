@@ -19,6 +19,10 @@ export async function generateMetadata({
   const params = await searchParams;
   const market = params.market?.trim();
   const cluster = params.cluster === 'mainnet-beta' ? 'mainnet-beta' : 'devnet';
+  // Bump this to produce a URL X has never cached. X keys its card cache on the
+  // PAGE url, not the image url, so an edited og:image alone changes nothing on
+  // a link that was already unfurled — the old card keeps coming back.
+  const PAGE_VERSION = '2';
 
   // Absolute, from the request that is actually serving this page. X requires an
   // absolute image URL, and building it from the request means a custom domain
@@ -29,12 +33,7 @@ export async function generateMetadata({
     headerList.get('host') ||
     'localhost:3000';
   const proto = headerList.get('x-forwarded-proto')?.split(',')[0]?.trim() || 'https';
-  // v= is a cache-buster, not decoration. X downloads the card image into
-  // pbs.twimg.com and keeps it keyed by URL; posting an unchanged URL shows the
-  // OLD image for days. Bumping this makes X treat it as a new image, which is
-  // the only way to replace a card that was already unfurled.
-  const CARD_VERSION = '2';
-  const cardPath = `/api/og?kind=pm-amm&cluster=${cluster}${market ? `&market=${encodeURIComponent(market)}` : ''}&v=${CARD_VERSION}`;
+  const cardPath = `/api/og?kind=pm-amm&cluster=${cluster}${market ? `&market=${encodeURIComponent(market)}` : ''}&v=${PAGE_VERSION}`;
   const cardUrl = `${proto}://${host}${cardPath}`;
 
   return {
@@ -47,6 +46,7 @@ export async function generateMetadata({
       description:
         'Buy YES or NO at live on-chain odds. Connect a wallet and sign — one tap, no forms.',
       type: 'website',
+      url: `${proto}://${host}/blink?cluster=${cluster}${market ? `&market=${encodeURIComponent(market)}` : ''}&v=${PAGE_VERSION}`,
       images: [{ url: cardUrl, width: 1200, height: 630, alt: 'Sovereign Predict pm-AMM market' }],
     },
     twitter: {
