@@ -1168,11 +1168,13 @@ export function PmAmmArena({ prefillQuestion }: PmAmmArenaProps) {
     }
   };
 
+  // Copy OUR blink page, not dial.to. dial.to returns DEPLOYMENT_PAUSED on its
+  // own root URL, so a dial.to link is a dead link: it looks like our Blink is
+  // broken when the only thing broken is the third-party viewer.
   const copyBlink = async (marketPda: string) => {
-    const actionApi = `${SOVEREIGN_PREDICT_URL}/api/actions/pm-amm?cluster=devnet&market=${encodeURIComponent(marketPda)}`;
-    const dialUrl = `https://dial.to/?action=${encodeURIComponent(`solana-action:${actionApi}`)}`;
+    const blinkUrl = `${SOVEREIGN_PREDICT_URL}/blink?cluster=devnet&market=${encodeURIComponent(marketPda)}`;
     try {
-      await navigator.clipboard.writeText(dialUrl);
+      await navigator.clipboard.writeText(blinkUrl);
       setCopiedKey(marketPda);
       setTimeout(() => setCopiedKey(null), 1800);
     } catch {
@@ -2007,8 +2009,8 @@ export function PmAmmArena({ prefillQuestion }: PmAmmArenaProps) {
                     {copiedKey === selectedMarket.decoded.publicKey ? 'Copied ✓' : 'Copy Blink link'}
                   </button>
                   <p className="text-[9.5px] leading-snug text-slate-400">
-                    Scan the QR with Phantom to run this Blink on-chain. (dial.to is down — their own deployment
-                    is paused — so the preview no longer depends on it.)
+                    Scan the QR with Phantom, or open the copied link to trade. Neither depends on a
+                    third-party viewer.
                   </p>
                 </div>
               </div>

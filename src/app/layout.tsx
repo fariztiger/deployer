@@ -3,12 +3,11 @@ import './globals.css';
 import { SolanaWalletProvider } from '@/components/WalletProvider';
 import { ToastProvider } from '@/components/ToastProvider';
 import { SplashGate } from '@/components/SplashGate';
+import { getSiteOrigin } from '@/lib/siteOrigin';
 
-const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL ||
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL
-    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-    : 'https://sovereign-predict.vercel.app');
+// Shared resolver — a hardcoded fallback here is how page metadata ended up
+// pointing at a different deployment than the one serving the request.
+const SITE_URL = getSiteOrigin();
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
