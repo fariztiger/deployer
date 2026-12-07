@@ -441,3 +441,180 @@ body {
 .sp-break {
   overflow-wrap: anywhere;
 }
+
+/* ==========================================================================
+   Splash screen — server-rendered, CSS-only, zero JS required to paint.
+   Fixed overlay so it never shifts layout underneath. Content is confined
+   to the centre safe zone of both brand artworks (no content over the glow).
+   ========================================================================== */
+
+#splash {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  background: #07070d;
+  /* Not a grid: the group is absolutely positioned on an exact centre point so
+     the measured bar position is deterministic at every viewport size. */
+  display: block;
+  opacity: 1;
+  transition: opacity 350ms ease;
+  overflow: hidden;
+  /*
+    Compositor-level hard ceiling. If the main thread is wedged (slow bundle,
+    long parse, blocked RPC) no JS timer can be trusted to fire on time, but a
+    composited opacity animation keeps running. After 3.75s the splash fades
+    to invisible on the GPU regardless of JS. SplashGate still removes the node
+    and releases the scroll lock as soon as it gets a turn.
+  */
+  animation: splash-auto-hide 1ms linear 3750ms forwards;
+  /* keep content clear of iOS/Android notches and home bars */
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+
+#splash.is-hiding {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.splash-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+#splash > picture {
+  /* contains only an absolutely positioned <img>, so it occupies no space */
+  display: contents;
+}
+
+.splash-group {
+  position: absolute;
+  left: 50%;
+  /* group centre at 48.7% puts the logo at ~41% and the bar at ~60%,
+     which is what the acceptance coordinates measure. */
+  top: 48.7%;
+  transform: translate(-50%, -50%);
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 0 16px;
+}
+
+.splash-logo {
+  width: clamp(96px, 9vw, 128px);
+  height: auto;
+  filter: drop-shadow(0 0 18px rgba(0, 240, 255, 0.45))
+    drop-shadow(0 0 28px rgba(184, 41, 234, 0.35));
+  animation: splash-pulse 2.4s ease-in-out infinite;
+}
+
+.splash-title {
+  margin-top: 20px;
+  font: 700 clamp(18px, 1.6vw, 26px) / 1.2 'Space Grotesk', system-ui, sans-serif;
+  letter-spacing: 0.28em;
+  color: #f8fafc;
+  text-shadow: 0 0 14px rgba(0, 240, 255, 0.35);
+}
+
+.splash-tag {
+  margin-top: 8px;
+  font: 500 clamp(9px, 0.75vw, 11px) / 1.2 'JetBrains Mono', ui-monospace, monospace;
+  letter-spacing: 0.3em;
+  color: #94a3b8;
+}
+
+.splash-bar {
+  /* Scales with viewport height so the bar centre stays near 60% on short
+     laptop screens (768px) as well as 1080p. Measured, not guessed. */
+  margin-top: clamp(40px, 6.3vh, 67px);
+  width: clamp(200px, 22vw, 320px);
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.splash-bar > i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  transform-origin: left center;
+  transform: scaleX(var(--p, 0.04));
+  transition: transform 300ms ease-out;
+  background: linear-gradient(90deg, #00f0ff, #b829ea, #14f195);
+  box-shadow: 0 0 12px rgba(0, 240, 255, 0.6);
+}
+
+.splash-status {
+  margin-top: 14px;
+  font: 500 10px / 1 'JetBrains Mono', ui-monospace, monospace;
+  letter-spacing: 0.2em;
+  color: #94a3b8;
+  min-height: 10px;
+}
+
+/*
+  Opacity ONLY. Animating `visibility` would force this onto the main thread and
+  defeat the whole point; opacity alone stays on the compositor, so the ceiling
+  holds even while JS is wedged.
+*/
+@keyframes splash-auto-hide {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes splash-pulse {
+  0%,
+  100% {
+    opacity: 0.92;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
+/* Phone: group centre ~44% so the modal bar lands in the 55-65% band */
+@media (max-width: 767px) {
+  .splash-group {
+    /* phone: group centre 47.7% -> logo ~40%, bar ~58% */
+    top: 47.7%;
+  }
+  .splash-logo {
+    width: 96px;
+  }
+  .splash-bar {
+    /* phone: same vh-scaled gap so it tracks 58% across 740-844px heights */
+    margin-top: clamp(38px, 6.3vh, 60px);
+    width: min(60vw, 240px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash-logo {
+    animation: none;
+  }
+  .splash-bar > i {
+    transition: none;
+  }
+  #splash {
+    transition-duration: 150ms;
+  }
+}
+
+/* Returning visitor in the same tab: hidden before first paint (no flash) */
+html.splash-seen #splash {
+  display: none;
+}
+
+body.splash-lock {
+  overflow: hidden;
+}

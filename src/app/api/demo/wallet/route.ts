@@ -1,6 +1,14 @@
+import { timingSafeEqual } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 
 export const dynamic = 'force-dynamic';
+
+function safeTokenEqual(provided: string, expected: string): boolean {
+  const a = Buffer.from(provided, 'utf8');
+  const b = Buffer.from(expected, 'utf8');
+  if (a.length !== b.length) return false;
+  return timingSafeEqual(a, b);
+}
 
 /**
  * Restricted Judge-only Devnet signing key endpoint.
@@ -15,7 +23,7 @@ export async function GET(req: NextRequest) {
   const requiredToken = (process.env.DEMO_WALLET_ACCESS_TOKEN || '').trim();
   const provided = req.nextUrl.searchParams.get('t') ?? req.headers.get('x-demo-token') ?? '';
 
-  if (!requiredToken || provided !== requiredToken) {
+  if (!requiredToken || !safeTokenEqual(provided, requiredToken)) {
     return NextResponse.json(
       { enabled: false, locked: true, publicKey: null, cluster: 'devnet' },
       { status: 403, headers: { 'Cache-Control': 'no-store' } }

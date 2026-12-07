@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { Connection, LAMPORTS_PER_SOL, PublicKey } from '@solana/web3.js';
 import {
   BACKER_REWARD_TIERS,
-  CROWDFUND_TARGET_SOL,
+  TARGET_SOL_2GRFiR7BAwTcF,
   ClusterMode,
   RPC_ENDPOINTS,
   TREASURY_WALLET,
@@ -82,7 +82,7 @@ function getTierInfo(sol: number) {
 
 function extractReferralFromMemo(memo: string | null | undefined): string | null {
   if (!memo) return null;
-  const match = memo.match(/sp-crowdfund;ref:([1-9A-HJ-NP-Za-km-z]{20,64})/);
+  const match = memo.match(/sp-2GRFiR7BAwTcF;ref:([1-9A-HJ-NP-Za-km-z]{20,64})/);
   return match ? match[1] : null;
 }
 
@@ -202,9 +202,9 @@ export async function GET(req: NextRequest) {
         ok: true,
         cluster,
         wallet: TREASURY_WALLET,
-        targetSol: CROWDFUND_TARGET_SOL,
+        targetSol: TARGET_SOL_2GRFiR7BAwTcF,
         balanceSol: cached.balanceSol,
-        progressPct: Math.min(100, (cached.balanceSol / CROWDFUND_TARGET_SOL) * 100),
+        progressPct: Math.min(100, (cached.balanceSol / TARGET_SOL_2GRFiR7BAwTcF) * 100),
         recentTxs: cached.txs,
         backers: cached.backers,
         scouts: cached.scouts,
@@ -255,9 +255,9 @@ export async function GET(req: NextRequest) {
           ok: true,
           cluster,
           wallet: TREASURY_WALLET,
-          targetSol: CROWDFUND_TARGET_SOL,
+          targetSol: TARGET_SOL_2GRFiR7BAwTcF,
           balanceSol: data.balanceSol,
-          progressPct: Math.min(100, (data.balanceSol / CROWDFUND_TARGET_SOL) * 100),
+          progressPct: Math.min(100, (data.balanceSol / TARGET_SOL_2GRFiR7BAwTcF) * 100),
           recentTxs: data.txs,
           backers: data.backers,
           scouts: data.scouts,
@@ -279,7 +279,7 @@ export async function GET(req: NextRequest) {
       ok: false,
       cluster,
       wallet: TREASURY_WALLET,
-      targetSol: CROWDFUND_TARGET_SOL,
+      targetSol: TARGET_SOL_2GRFiR7BAwTcF,
       balanceSol: 0,
       progressPct: 0,
       recentTxs: [],

@@ -40,28 +40,28 @@ export async function GET(req: NextRequest) {
     title: 'Back Sovereign Predict · Dual-Engine Solana Terminal',
     description:
       'Support LMSR Binary & 0–100 Attention Markets on Solana. Tiers: 0.5+ SOL Early Scout (0% fees 3m + 1.5x pts), 5+ SOL Market Architect (0% fees 12m + 2.5x + VIP Sovereign Screener), 25+ SOL Founding Backer (0% lifetime + 4x + SOL Rev Share).',
-    label: 'Back Crowdfund',
+    label: 'Execute 2GRFiR7BAwTcF',
     links: {
       actions: [
         {
           type: 'transaction',
           label: '0.5 SOL · Early Scout',
-          href: `/api/actions/crowdfund?amount=0.5${refQuery}`,
+          href: `/api/actions/2GRFiR7BAwTcF?amount=0.5${refQuery}`,
         },
         {
           type: 'transaction',
           label: '5 SOL · Architect (VIP)',
-          href: `/api/actions/crowdfund?amount=5${refQuery}`,
+          href: `/api/actions/2GRFiR7BAwTcF?amount=5${refQuery}`,
         },
         {
           type: 'transaction',
           label: '25 SOL · Founding Backer',
-          href: `/api/actions/crowdfund?amount=25${refQuery}`,
+          href: `/api/actions/2GRFiR7BAwTcF?amount=25${refQuery}`,
         },
         {
           type: 'transaction',
           label: 'Custom SOL',
-          href: `/api/actions/crowdfund?amount={amount}${refQuery}`,
+          href: `/api/actions/2GRFiR7BAwTcF?amount={amount}${refQuery}`,
           parameters: [
             {
               name: 'amount',
@@ -111,8 +111,12 @@ export async function POST(req: NextRequest) {
     const treasury = new PublicKey(TREASURY_WALLET);
     const lamports = Math.round(solAmount * LAMPORTS_PER_SOL);
 
-    let blockhash = '11111111111111111111111111111111';
-    for (const rpc of RPC_ENDPOINTS['mainnet-beta']) {
+    const envRpc = process.env.SOLANA_RPC_URL || process.env.NEXT_PUBLIC_SOLANA_RPC_URL;
+    const rpcList = envRpc
+      ? [envRpc, ...RPC_ENDPOINTS['mainnet-beta']]
+      : RPC_ENDPOINTS['mainnet-beta'];
+    let blockhash: string | null = null;
+    for (const rpc of rpcList) {
       try {
         const connection = new Connection(rpc, 'confirmed');
         const latest = await connection.getLatestBlockhash('confirmed');
@@ -121,6 +125,13 @@ export async function POST(req: NextRequest) {
       } catch {
         // try next RPC
       }
+    }
+
+    if (!blockhash) {
+      return NextResponse.json(
+        { error: 'Solana RPC temporarily unavailable while fetching recent blockhash.' },
+        { status: 503, headers: ACTION_HEADERS }
+      );
     }
 
     const tx = new Transaction({
@@ -139,7 +150,7 @@ export async function POST(req: NextRequest) {
         new TransactionInstruction({
           keys: [{ pubkey: senderPubkey, isSigner: true, isWritable: false }],
           programId: new PublicKey(SOLANA_MEMO_PROGRAM_ID),
-          data: Buffer.from(`sp-crowdfund;ref:${ref.slice(0, 64)}`, 'utf8'),
+          data: Buffer.from(`sp-2GRFiR7BAwTcF;ref:${ref.slice(0, 64)}`, 'utf8'),
         })
       );
     }

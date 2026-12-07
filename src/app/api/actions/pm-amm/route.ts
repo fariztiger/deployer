@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { ComputeBudgetProgram, Connection, PublicKey, Transaction } from '@solana/web3.js';
 import { swapAtaInstructions } from '@/lib/swapAtas';
 import { PmAmmClient, SwapDirection, CU } from '@pm-amm/sdk';
-import { RPC_ENDPOINTS, SOVEREIGN_PREDICT_URL } from '@/lib/constants';
+import { RPC_ENDPOINTS } from '@/lib/constants';
+import { getSiteOrigin } from '@/lib/siteOrigin';
 import {
   PM_AMM_DEVNET_MUSDC_MINT,
   PM_AMM_MAINNET_USDC_MINT,
@@ -80,11 +81,18 @@ export async function GET(req: NextRequest) {
     const client = PmAmmClient.readOnly(conn, PM_AMM_PROGRAM_ID, mint);
     const target = await resolveTargetMarket(client, requestedMarket);
 
+    const fwdHost = req.headers.get('x-forwarded-host')?.split(',')[0]?.trim();
+    const fwdProto = req.headers.get('x-forwarded-proto')?.split(',')[0]?.trim() || 'https';
+    const baseOrigin =
+      fwdHost && !fwdHost.startsWith('0.0.0.0') && !fwdHost.startsWith('127.0.0.1')
+        ? `${fwdProto}://${fwdHost}`
+        : getSiteOrigin().replace(/\/+$/, '');
+
     if (!target) {
       return NextResponse.json(
         {
           type: 'action',
-          icon: `${SOVEREIGN_PREDICT_URL}/images/logo-square.png`,
+          icon: `${baseOrigin}/brand/blink-icon-800.png`,
           title: 'Sovereign Predict · $PREDICT pm-AMM (Devnet)',
           description:
             'No active open pm-AMM markets found right now. Create a permissionless market on Sovereign Predict!',
@@ -100,11 +108,18 @@ export async function GET(req: NextRequest) {
     const noPct = (decoded.noPrice * 100).toFixed(1);
     const marketParam = encodeURIComponent(decoded.publicKey);
     const unit = cluster === 'devnet' ? 'mUSDC' : 'USDC';
+    const ogIconUrl =
+      `${baseOrigin}/api/og?kind=pm-amm` +
+      `&title=${encodeURIComponent(decoded.name)}` +
+      `&yes=${yesPct}&no=${noPct}` +
+      `&tvl=${encodeURIComponent(decoded.poolValueUsdc.toFixed(2))}` +
+      `&unit=${encodeURIComponent(unit)}` +
+      `&cluster=${cluster}`;
 
     return NextResponse.json(
       {
         type: 'action',
-        icon: `${SOVEREIGN_PREDICT_URL}/api/og?tier=architect`,
+        icon: ogIconUrl,
         title: `${decoded.name} (${yesPct}% YES)`,
         description: `Trade live on-chain via $PREDICT Dynamic pm-AMM (${cluster.toUpperCase()}). Current odds: ${yesPct}% YES / ${noPct}% NO · Pool TVL: $${decoded.poolValueUsdc.toFixed(2)} ${unit} · Uniform LVR invariant.`,
         label: `Trade ${unit}`,
@@ -149,7 +164,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(
       {
         type: 'action',
-        icon: `${SOVEREIGN_PREDICT_URL}/images/logo-square.png`,
+        icon: `${getSiteOrigin().replace(/\/+$/, '')}/brand/blink-icon-800.png`,
         title: 'Sovereign Predict · $PREDICT pm-AMM',
         description: `Live Devnet RPC is temporarily unreachable (${err instanceof Error ? err.message : 'network error'}). Open the terminal to trade in one tap or retry in a moment.`,
         label: 'Open Terminal',
@@ -159,7 +174,7 @@ export async function GET(req: NextRequest) {
             {
               type: 'external-link',
               label: 'Open Sovereign Predict',
-              href: `${SOVEREIGN_PREDICT_URL}/`,
+              href: `${getSiteOrigin()}/`,
             },
           ],
         },

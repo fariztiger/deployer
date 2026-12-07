@@ -22,9 +22,8 @@ import { AttentionMarket, BinaryMarket, lmsrPrices } from '@/lib/lmsr';
 import { AttentionPosition, KeeperLogEntry, computePositionPnl } from '@/lib/exitEngine';
 import { BinaryPosition, TradeRecordEntry } from '@/lib/portfolioTypes';
 import type { PmAmmLedgerEntry } from '@/lib/pmAmmStore';
-import { solscanTxUrl } from '@pm-amm/sdk';
 import { useExecutionMode } from '@/lib/executionMode';
-import { shortSignature, solscanAccount, solscanTx } from '@/lib/explorer';
+import { scannerTx, shortSignature, solscanAccount, solscanTx } from '@/lib/explorer';
 
 interface PortfolioDashboardProps {
   balanceUsd: number;
@@ -406,7 +405,7 @@ export function PortfolioDashboard({
         {mode !== 'paper' && (
         <SectionCard
           title="On-chain trades (pm-AMM)"
-          subtitle="Every verified devnet fill, newest first — tap Proof to open Solscan"
+          subtitle="Every verified devnet fill, newest first — tap Proof to open the Scanner"
           engine="pmamm"
           onGo={onGoToEngine}
           actionLabel="Arena"
@@ -440,7 +439,7 @@ export function PortfolioDashboard({
                   </span>
                   {entry.sig && !entry.simulated ? (
                     <a
-                      href={solscanTxUrl(entry.sig, 'devnet')}
+                      href={scannerTx(entry.sig, 'devnet')}
                       target="_blank"
                       rel="noreferrer"
                       className="inline-flex shrink-0 items-center gap-1 rounded border border-[#14F195]/40 px-1.5 py-0.5 text-[9px] font-bold text-[#14F195]"
@@ -532,7 +531,7 @@ export function PortfolioDashboard({
                         href={solscanTx(tr.signature, tr.cluster ?? 'devnet')}
                         target="_blank"
                         rel="noreferrer"
-                        title={`Solscan proof · ${tr.signature}`}
+                        title={`Scanner proof · ${tr.signature}`}
                         className="inline-flex items-center gap-1 rounded bg-[#14F195]/10 px-1 py-0.5 font-bold text-[#14F195] underline decoration-dotted"
                       >
                         <ExternalLink className="h-2.5 w-2.5" />

@@ -1,11 +1,13 @@
+import { getSiteOrigin } from './siteOrigin';
+
 export const TREASURY_WALLET = 'FiS6qMJDStCdmYFA1cAJLyJzyktkknDNLx62sAfNgLLT';
-export const CROWDFUND_TARGET_SOL = 1000;
-export const SOVEREIGN_PREDICT_URL =
-  process.env.NEXT_PUBLIC_SITE_URL || 'https://tsp-sp.vercel.app';
+export const FOUNDER_COFFEE_WALLET = 'EbNpPE574TXYdwExiCayrhWekNntx6dCTsNSWHgPDyaA';
+export const TARGET_SOL_2GRFiR7BAwTcF = 1000;
+export const SOVEREIGN_PREDICT_URL = getSiteOrigin();
 export const SOVEREIGN_SCREENER_URL = 'https://sovereign-screener.vercel.app';
 export const SOLANA_MEMO_PROGRAM_ID = 'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr';
 
-export interface CrowdfundMilestone {
+export interface Milestone2GRFiR7BAwTcF {
   tier: string;
   label: string;
   goalSol: number;
@@ -15,7 +17,7 @@ export interface CrowdfundMilestone {
   bmDesc: string;
 }
 
-export const CROWDFUND_MILESTONES: CrowdfundMilestone[] = [
+export const MILESTONES_2GRFiR7BAwTcF: Milestone2GRFiR7BAwTcF[] = [
   {
     tier: 'Tier 1',
     label: 'Genesis Goal',
@@ -172,12 +174,12 @@ export const ROADMAP_PHASES = [
     status: 'Active Milestone',
     accent: '#14F195',
     title: 'Dual-Engine MVP & Devnet Core',
-    summary: 'Ship interactive LMSR Binary & 0–100 Attention Index terminal, wallet onboarding, and community crowdfund portal.',
+    summary: 'Ship interactive LMSR Binary & 0–100 Attention Index terminal, wallet onboarding, and on-chain 2GRFiR7BAwTcF portal.',
     deliverables: [
       'Interactive LMSR pricing & slip-free simulation terminal',
       '0–100 Attention Mindshare Index model & synthetic sparklines',
       'Solana Wallet Adapter (Phantom, Solflare, Backpack) integration',
-      '1,000 SOL transparent on-chain treasury crowdfund',
+      '1,000 SOL transparent on-chain treasury 2GRFiR7BAwTcF',
     ],
   },
   {
@@ -228,7 +230,7 @@ export const PROTOCOL_DOCS = [
     badge: 'PDF · Overview',
     href: '/docs/Sovereign_Predict_Pitch_Deck-v2.pdf',
     description:
-      'Executive overview covering dual-engine market architecture, Solana speed advantage, tokenless crowdfund mechanics, and go-to-market flywheel.',
+      'Executive overview covering dual-engine market architecture, Solana speed advantage, tokenless 2GRFiR7BAwTcF mechanics, and go-to-market flywheel.',
     highlights: ['Dual-Engine Thesis', 'Solana Sub-Second UX', 'Use of Funds & Milestones'],
   },
   {

@@ -12,8 +12,6 @@ import {
   SwapDirection,
   mapAnchorError,
   randomU48,
-  solscanAccountUrl,
-  solscanTxUrl,
 } from '@pm-amm/sdk';
 import { formatTimeRemaining, simulateLpDeposit } from '@pm-amm/sdk/math';
 import {
@@ -57,7 +55,7 @@ import { PmAmmPaperDesk } from './PmAmmPaperDesk';
 import { TradeModeBadge, deriveTradeMode } from './TradeModeBadge';
 import { AlertDialog, type AlertSpec } from './AlertDialog';
 import { confirmSignatureOutcome, extractSignatureFromError, isGasIssue, isMusdcIssue } from '@/lib/txStatus';
-import { solscanAccount, solscanTx } from '@/lib/explorer';
+import { scannerAccount, scannerTx, solscanAccount, solscanTx } from '@/lib/explorer';
 import {
   appendPmAmmLedger,
   publishPmAmmPools,
@@ -117,7 +115,9 @@ export function PmAmmArena({ prefillQuestion }: PmAmmArenaProps) {
   const [direction, setDirection] = useState<SwapDirection>('usdcToYes');
   const [amountInput, setAmountInput] = useState<string>('10');
   const [lpDepositInput, setLpDepositInput] = useState<string>('25');
+  const [redeemPairInput, setRedeemPairInput] = useState<string>('1');
   const [userPos, setUserPos] = useState<UserMarketBalances>({ yes: 0, no: 0, lpShares: 0 });
+  const [lastSimCu, setLastSimCu] = useState<{ label: string; units: number; at: string } | null>(null);
 
   // Create Market modal/drawer
   const [createOpen, setCreateOpen] = useState(false);
@@ -195,11 +195,11 @@ export function PmAmmArena({ prefillQuestion }: PmAmmArenaProps) {
         message: body,
         detail: [extra, `Signature: ${signature}`].filter(Boolean).join('\n'),
         actions: [
-          { label: 'View tx on Solscan', href: `https://solscan.io/tx/${signature}?cluster=devnet`, tone: 'primary' },
+          { label: 'View tx on Sovereign Scanner', href: scannerTx(signature, 'devnet'), tone: 'primary' },
           ...(marketAccount
             ? [
                 {
-                  label: 'View market on Solscan',
+                  label: 'View market on Sovereign Scanner',
                   href: solscanAccount(marketAccount, 'devnet'),
                   tone: 'ghost' as const,
                 },
@@ -818,7 +818,7 @@ export function PmAmmArena({ prefillQuestion }: PmAmmArenaProps) {
       if (outcome !== 'failed' && outcome !== undefined) {
         const done = describeSwap(direction, Number(amountInput), quotePreview.outHuman, selectedMarket.decoded.name);
         const sig = extractSignatureFromError(err);
-        if (sig) showReceipt(done.title, done.body, sig, outcome === 'pending' ? 'Not yet confirmed by the cluster — check Solscan before retrying.' : 'Landed after a slow client confirm.');
+        if (sig) showReceipt(done.title, done.body, sig, outcome === 'pending' ? 'Not yet confirmed by the cluster — check the Scanner before retrying.' : 'Landed after a slow client confirm.');
       }
     } finally {
       setTxPending(null);
@@ -875,6 +875,13 @@ export function PmAmmArena({ prefillQuestion }: PmAmmArenaProps) {
           detail: logs.slice(-10).join('\n') || JSON.stringify(sim.value.err),
         });
       } else {
+        if (typeof sim.value.unitsConsumed === 'number') {
+          setLastSimCu({
+            label: 'Swap (1 mUSDC → YES)',
+            units: sim.value.unitsConsumed,
+            at: new Date().toLocaleTimeString(),
+          });
+        }
         setTradeResult({
           kind: 'success',
           title: 'Simulated swap passed',
@@ -1103,7 +1110,7 @@ export function PmAmmArena({ prefillQuestion }: PmAmmArenaProps) {
       } else {
         pushStatus({
           kind: 'ok',
-          text: `Deploy sent · tx ${res.signature} · market #${res.marketId} · PDA ${res.marketPda}. The cluster has not confirmed within 30s — the hash and PDA above are real, check Solscan.`,
+          text: `Deploy sent · tx ${res.signature} · market #${res.marketId} · PDA ${res.marketPda}. The cluster has not confirmed within 30s — the hash and PDA above are real, check the Scanner.`,
           sig: res.signature,
         });
       }
@@ -1170,11 +1177,132 @@ export function PmAmmArena({ prefillQuestion }: PmAmmArenaProps) {
     }
   };
 
-  const copyBlink = async (marketPda: string) => {
-    const actionApi = `${SOVEREIGN_PREDICT_URL}/api/actions/pm-amm?cluster=devnet&market=${encodeURIComponent(marketPda)}`;
-    const dialUrl = `https://dial.to/?action=${encodeURIComponent(`solana-action:${actionApi}`)}`;
+  /**
+   * Native @pm-amm/sdk `redeemPair`: burn `amount` YES + `amount` NO to mint
+   * `amount` mUSDC 1:1. Always valid — including when a market is EXPIRED and
+   * unresolved (where `swap` rejects with MarketExpired).
+   */
+  const maxRedeemablePairs = useMemo(
+    () => Math.max(0, Math.min(userPos.yes, userPos.no)),
+    [userPos.yes, userPos.no]
+  );
+
+  const handleRedeemPair = async (simulateOnly = false) => {
+    if (!selectedMarket) return;
+    const pairs = Number(redeemPairInput);
+    if (!Number.isFinite(pairs) || pairs <= 0) {
+      pushStatus({ kind: 'err', text: 'Enter a valid pair amount greater than 0.' });
+      return;
+    }
+    if (paperMode) {
+      const msg = `Redeemed ${fmt(pairs)} YES + ${fmt(pairs)} NO → ${fmt(pairs)} mUSDC (1:1 simulated)`;
+      pushPaperReceipt(`Redeem pair · ${fmt(pairs)} mUSDC`, 'claim', msg);
+      return;
+    }
+    const client = getSigningClient();
+    const signer = activePubkey;
+    if (!client || !signer) {
+      pushStatus({ kind: 'err', text: 'Connect wallet or activate the Devnet burner first.' });
+      return;
+    }
+    const amountRaw = Math.floor(pairs * 1_000_000);
+    if (amountRaw <= 0) return;
+
+    setTxPending(simulateOnly ? 'Simulating redeemPair…' : 'Redeeming YES+NO pair…');
     try {
-      await navigator.clipboard.writeText(dialUrl);
+      const ix = await client.ix.redeemPair({
+        signer,
+        market: selectedMarket.publicKey,
+        amount: amountRaw,
+      });
+      const collateralAta = getAssociatedTokenAddressSync(PM_AMM_DEVNET_MUSDC_MINT, signer);
+      const tx = new Transaction().add(
+        ComputeBudgetProgram.setComputeUnitLimit({ units: CU.DEFAULT }),
+        createAssociatedTokenAccountIdempotentInstruction(
+          signer,
+          collateralAta,
+          signer,
+          PM_AMM_DEVNET_MUSDC_MINT
+        ),
+        ix
+      );
+
+      // Capture exact Compute Unit (CU) telemetry via RPC simulation
+      tx.feePayer = signer;
+      tx.recentBlockhash = (await devnetConn.getLatestBlockhash('confirmed')).blockhash;
+      const sim = await devnetConn.simulateTransaction(tx);
+      const cuUsed = typeof sim.value.unitsConsumed === 'number' ? sim.value.unitsConsumed : null;
+      if (cuUsed !== null) {
+        setLastSimCu({
+          label: `redeemPair (${fmt(pairs)} pair${pairs === 1 ? '' : 's'})`,
+          units: cuUsed,
+          at: new Date().toLocaleTimeString(),
+        });
+      }
+
+      if (simulateOnly) {
+        const logs = sim.value.logs ?? [];
+        if (sim.value.err) {
+          const mapped = mapAnchorError(new Error(`${logs.join('\n')} ${JSON.stringify(sim.value.err)}`));
+          setTradeResult({
+            kind: 'error',
+            title: 'Simulated redeemPair failed',
+            message: mapped
+              ? `${mapped.name}${mapped.msg ? ` — ${mapped.msg}` : ''}. Make sure you hold at least ${fmt(pairs)} YES and ${fmt(pairs)} NO.`
+              : `Cluster rejected simulated redeemPair (you hold ${fmt(userPos.yes)} YES / ${fmt(userPos.no)} NO).`,
+            detail: logs.slice(-8).join('\n') || JSON.stringify(sim.value.err),
+          });
+        } else {
+          setTradeResult({
+            kind: 'success',
+            title: 'Simulated redeemPair passed',
+            message: `Burning ${fmt(pairs)} YES + ${fmt(pairs)} NO → ${fmt(pairs)} mUSDC passed in simulation${
+              cuUsed !== null ? ` using ${cuUsed.toLocaleString()} CU` : ''
+            }. Works even on expired, unresolved markets.`,
+            detail: 'No transaction was signed and no tokens were burned.',
+          });
+        }
+        return;
+      }
+
+      const sig = await sendActiveTransaction(tx, signer);
+      const cuNote = cuUsed !== null ? ` · ${cuUsed.toLocaleString()} CU` : '';
+      pushReceipt(`Redeemed ${fmt(pairs)} YES+NO → ${fmt(pairs)} mUSDC${cuNote}`, String(sig), {
+        kind: 'claim',
+        marketName: selectedMarket.decoded.name,
+      });
+      pushStatus({
+        kind: 'ok',
+        text: `Burned ${fmt(pairs)} YES + ${fmt(pairs)} NO → ${fmt(pairs)} mUSDC (1:1)${cuNote}.`,
+        sig: String(sig),
+      });
+      showReceipt(
+        `Redeemed ${fmt(pairs)} pair → ${fmt(pairs)} mUSDC`,
+        `Complete-set exit succeeded on "${selectedMarket.decoded.name}"${cuNote}. Always valid pre- and post-expiry.`,
+        String(sig)
+      );
+      void confirmSignatureOutcome(devnetConn, String(sig), { timeoutMs: 45_000, pollMs: 700 })
+        .then(({ outcome, error }) => {
+          if (outcome === 'failed')
+            pushStatus({ kind: 'err', text: `redeemPair failed: ${error ?? 'rejected'}`, sig: String(sig) });
+          else if (outcome === 'success') void Promise.all([refreshBalances(), refreshSelectedPosition()]);
+        })
+        .catch(() => undefined);
+      await Promise.all([refreshBalances(), refreshSelectedPosition()]);
+    } catch (err) {
+      await settleTxFailure(err, 'Redeem pair');
+    } finally {
+      setTxPending(null);
+    }
+  };
+
+  // Copy OUR blink page, not dial.to. dial.to returns DEPLOYMENT_PAUSED on its
+  // own root URL, so a dial.to link is a dead link: it looks like our Blink is
+  // broken when the only thing broken is the third-party viewer.
+  const copyBlink = async (marketPda: string) => {
+    const blinkUrl = `${SOVEREIGN_PREDICT_URL}/blink?cluster=devnet&market=${encodeURIComponent(marketPda)}`;
+    try {
+      await navigator.clipboard.writeText(blinkUrl);
       setCopiedKey(marketPda);
       setTimeout(() => setCopiedKey(null), 1800);
     } catch {
@@ -1193,7 +1321,7 @@ export function PmAmmArena({ prefillQuestion }: PmAmmArenaProps) {
   );
 
   const shareText = (label: string, sig: string) =>
-    `Sovereign Predict · $PREDICT pm-AMM on Solana Devnet\n${label}\n${sig.startsWith('paper') ? 'Paper execution (simulated)' : `https://solscan.io/tx/${sig}?cluster=devnet`}`;
+    `Sovereign Predict · $PREDICT pm-AMM on Solana Devnet\n${label}\n${sig.startsWith('paper') ? 'Paper execution (simulated)' : `${SOVEREIGN_PREDICT_URL}/scanner/tx/${sig}?cluster=devnet`}`;
 
   const handleShare = async (label: string, sig: string) => {
     try {
@@ -1327,7 +1455,7 @@ export function PmAmmArena({ prefillQuestion }: PmAmmArenaProps) {
       {mode !== 'paper' && (
         <div className="glass-card flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4">
           <div className="flex flex-wrap items-center gap-2">
-            {activePubkey && <a href={solscanAccountUrl(activePubkey.toBase58(), 'devnet')} target="_blank" rel="noreferrer" className="clay-pill inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 font-mono text-xs text-slate-200 hover:text-[#00F0FF]">
+            {activePubkey && <a href={scannerAccount(activePubkey.toBase58(), 'devnet')} target="_blank" rel="noreferrer" className="clay-pill inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 font-mono text-xs text-slate-200 hover:text-[#00F0FF]">
               <Wallet className="h-3.5 w-3.5 text-[#00F0FF]" /> {activePubkey.toBase58().slice(0, 6)}…{activePubkey.toBase58().slice(-4)} <ExternalLink className="h-3 w-3 text-slate-400" />
             </a>}
             <span className="font-mono text-xs text-slate-300">{balances.mUsdc.toFixed(2)} mUSDC · {balances.sol.toFixed(3)} SOL</span>
@@ -1353,12 +1481,12 @@ export function PmAmmArena({ prefillQuestion }: PmAmmArenaProps) {
           </span>
           {statusNotice.sig && (
             <a
-              href={solscanTxUrl(statusNotice.sig, 'devnet')}
+              href={scannerTx(statusNotice.sig, 'devnet')}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-1 underline"
             >
-              View Solscan Devnet <ExternalLink className="h-3 w-3" />
+              View Devnet <ExternalLink className="h-3 w-3" />
             </a>
           )}
         </div>
@@ -1502,7 +1630,7 @@ export function PmAmmArena({ prefillQuestion }: PmAmmArenaProps) {
                           rel="noreferrer"
                           className="shrink-0 font-bold text-[#14F195] hover:underline"
                         >
-                          Solscan ↗
+                          Scanner ↗
                         </a>
                       </div>
                       <button
@@ -1555,11 +1683,11 @@ export function PmAmmArena({ prefillQuestion }: PmAmmArenaProps) {
                   </h4>
                 </div>
                 <a
-                  href={solscanAccountUrl(selectedMarket.decoded.publicKey, 'devnet')}
+                  href={scannerAccount(selectedMarket.decoded.publicKey, 'devnet')}
                   target="_blank"
                   rel="noreferrer"
                   className="rounded-lg border border-white/10 p-1.5 text-slate-400 hover:text-white"
-                  title="Inspect Market PDA on Solscan Devnet"
+                  title="Inspect Market PDA on Sovereign Scanner"
                 >
                   <ExternalLink className="h-4 w-4" />
                 </a>
@@ -1756,7 +1884,7 @@ export function PmAmmArena({ prefillQuestion }: PmAmmArenaProps) {
                     <span className="ml-1.5 font-normal text-[#14F195]/70">{lastReceipt.at}</span>
                   </span>
                   <a
-                    href={solscanTxUrl(lastReceipt.sig, 'devnet')}
+                    href={scannerTx(lastReceipt.sig, 'devnet')}
                     target="_blank"
                     rel="noreferrer"
                     className="shrink-0 rounded-lg border border-[#14F195]/40 px-2 py-1 font-mono text-[10px] font-bold text-[#14F195]"
@@ -1776,6 +1904,77 @@ export function PmAmmArena({ prefillQuestion }: PmAmmArenaProps) {
                   <Coins className="h-4 w-4" /> Claim Winning mUSDC (1:1)
                 </button>
               )}
+
+              {/* Compute Unit (CU) Receipt Telemetry Badge */}
+              {lastSimCu && (
+                <div className="mt-2.5 flex items-center justify-between gap-2 rounded-xl border border-[#00F0FF]/30 bg-[#00F0FF]/[0.07] px-3 py-1.5 font-mono text-[10px]">
+                  <span className="truncate text-slate-300">
+                    ⚡ CU Telemetry · <span className="text-white">{lastSimCu.label}</span>
+                  </span>
+                  <span className="shrink-0 font-bold tabular-nums text-[#00F0FF]">
+                    {lastSimCu.units.toLocaleString()} CU
+                  </span>
+                </div>
+              )}
+
+              {/* Redeem Complete Pair (YES + NO -> 1:1 mUSDC) — Valid Even After Expiry */}
+              <div className="mt-4 rounded-xl border border-[#00F0FF]/25 bg-[#00F0FF]/[0.04] p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-[#00F0FF]">
+                    <RefreshCw className="h-3 w-3" /> Redeem Pair (YES + NO → mUSDC)
+                  </span>
+                  <span className="rounded bg-[#14F195]/15 px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#14F195]">
+                    {selectedMarket.decoded.isExpired && !selectedMarket.decoded.resolved
+                      ? 'EXPIRED EXIT OPEN'
+                      : '1:1 ALWAYS VALID'}
+                  </span>
+                </div>
+                <p className="mt-1 text-[10px] leading-snug text-slate-400">
+                  Burn equal YES &amp; NO shares directly for 1:1 mUSDC via{' '}
+                  <code className="text-slate-200">@pm-amm/sdk redeemPair</code> — works even when a
+                  market is expired &amp; unresolved. Max redeemable:{' '}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setRedeemPairInput(
+                        maxRedeemablePairs > 0 ? String(Number(maxRedeemablePairs.toFixed(4))) : '1'
+                      )
+                    }
+                    className="font-mono font-bold text-[#14F195] underline decoration-dotted"
+                  >
+                    {fmt(maxRedeemablePairs)} pairs
+                  </button>
+                  .
+                </p>
+                <div className="mt-2 flex gap-1.5">
+                  <input
+                    type="number"
+                    min="0.01"
+                    step="0.5"
+                    value={redeemPairInput}
+                    onChange={(e) => setRedeemPairInput(e.target.value)}
+                    aria-label="Pair amount to redeem"
+                    className="w-24 rounded-lg border border-white/15 bg-black/50 px-2.5 py-1.5 font-mono text-xs text-white outline-none focus:border-[#00F0FF]/60"
+                  />
+                  <button
+                    type="button"
+                    disabled={Boolean(txPending)}
+                    onClick={() => void handleRedeemPair(true)}
+                    title="Simulate redeemPair to inspect exact Compute Units (CU)"
+                    className="rounded-lg border border-white/15 bg-white/[0.05] px-2.5 py-1.5 font-mono text-[10px] font-bold text-slate-200 transition hover:border-[#00F0FF]/45 hover:text-[#00F0FF] disabled:opacity-45"
+                  >
+                    Sim CU
+                  </button>
+                  <button
+                    type="button"
+                    disabled={Boolean(txPending) || (!paperMode && maxRedeemablePairs <= 0)}
+                    onClick={() => void handleRedeemPair(false)}
+                    className="flex-1 rounded-lg border border-[#00F0FF]/45 bg-[#00F0FF]/15 px-3 py-1.5 font-mono text-[11px] font-bold text-[#00F0FF] transition hover:bg-[#00F0FF]/25 disabled:opacity-45"
+                  >
+                    Redeem 1:1
+                  </button>
+                </div>
+              </div>
 
               {/* Provide LP Section */}
               <div className="mt-5 border-t border-white/10 pt-4">
@@ -1905,10 +2104,10 @@ export function PmAmmArena({ prefillQuestion }: PmAmmArenaProps) {
                       </button>
                       {!r.simulated && (
                         <a
-                          href={solscanTxUrl(r.sig, 'devnet')}
+                          href={scannerTx(r.sig, 'devnet')}
                           target="_blank"
                           rel="noreferrer"
-                          aria-label="View on Solscan"
+                          aria-label="View on Sovereign Scanner"
                           className="rounded border border-[#14F195]/40 p-1 text-[#14F195]"
                         >
                           <ExternalLink className="h-3 w-3" />
@@ -2009,8 +2208,8 @@ export function PmAmmArena({ prefillQuestion }: PmAmmArenaProps) {
                     {copiedKey === selectedMarket.decoded.publicKey ? 'Copied ✓' : 'Copy Blink link'}
                   </button>
                   <p className="text-[9.5px] leading-snug text-slate-400">
-                    Scan the QR with Phantom to run this Blink on-chain. (dial.to is down — their own deployment
-                    is paused — so the preview no longer depends on it.)
+                    Scan the QR with Phantom, or open the copied link to trade. Neither depends on a
+                    third-party viewer.
                   </p>
                 </div>
               </div>

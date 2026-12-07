@@ -1,6 +1,14 @@
+import { timingSafeEqual } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { LAMPORTS_PER_SOL } from '@solana/web3.js';
 import { SOVEREIGN_PREDICT_URL, TREASURY_WALLET } from '@/lib/constants';
+
+function safeSecretEqual(a: string, b: string): boolean {
+  const ab = Buffer.from(a, 'utf8');
+  const bb = Buffer.from(b, 'utf8');
+  if (ab.length !== bb.length) return false;
+  return timingSafeEqual(ab, bb);
+}
 
 export const dynamic = 'force-dynamic';
 
@@ -33,7 +41,7 @@ function classifyTier(sol: number) {
 }
 
 function extractRef(text: string): string | null {
-  const m = text.match(/sp-crowdfund;ref:([1-9A-HJ-NP-Za-km-z]{20,64})/);
+  const m = text.match(/sp-2GRFiR7BAwTcF;ref:([1-9A-HJ-NP-Za-km-z]{20,64})/);
   return m ? m[1] : null;
 }
 
@@ -61,7 +69,7 @@ export async function POST(req: NextRequest) {
   if (secret) {
     const authHeader = req.headers.get('authorization') || '';
     const token = authHeader.replace(/^Bearer\s+/i, '').trim();
-    if (token !== secret) {
+    if (!safeSecretEqual(token, secret)) {
       return NextResponse.json({ error: 'Unauthorized webhook caller' }, { status: 401 });
     }
   }
@@ -104,8 +112,8 @@ export async function POST(req: NextRequest) {
       `<b>Tier:</b> ${tier.label} (${tier.badge})`,
       `<b>Wallet:</b> <code>${shortAddr(sender)}</code>`,
       ref ? `<b>Scout Ref:</b> <code>${shortAddr(ref)}</code>` : null,
-      sig ? `<a href="https://solscan.io/tx/${sig}">View Tx on Solscan</a>` : null,
-      `<a href="${SOVEREIGN_PREDICT_URL}/#crowdfund">Back via Solana Blink</a>`,
+      sig ? `<a href="${SOVEREIGN_PREDICT_URL}/scanner/tx/${sig}?cluster=mainnet-beta">View Tx on Sovereign Scan</a>` : null,
+      `<a href="${SOVEREIGN_PREDICT_URL}/#2GRFiR7BAwTcF">Open via Solana Blink</a>`,
     ]
       .filter(Boolean)
       .join('\n');

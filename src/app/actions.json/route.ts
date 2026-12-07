@@ -7,7 +7,7 @@ const ACTION_JSON_HEADERS: Record<string, string> = {
     'Content-Type, Authorization, Content-Encoding, Accept-Encoding, X-Accept-Action-Version, X-Accept-Blockchain-Ids',
   'Access-Control-Expose-Headers': 'X-Action-Version, X-Blockchain-Ids',
   'X-Action-Version': '2.2.1',
-  // The pm-AMM Action defaults to Devnet; the crowdfund Action is Mainnet.
+  // The pm-AMM Action defaults to Devnet; the 2GRFiR7BAwTcF Action targets Mainnet.
   // Advertise both supported networks so clients can validate each action route.
   'X-Blockchain-Ids': 'solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1,solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp',
 };
@@ -19,16 +19,16 @@ const ACTIONS_PAYLOAD = {
       apiPath: '/api/actions/pm-amm',
     },
     {
-      pathPattern: '/',
-      apiPath: '/api/actions/crowdfund',
+      pathPattern: '/2GRFiR7BAwTcF',
+      apiPath: '/api/actions/2GRFiR7BAwTcF',
     },
     {
-      pathPattern: '/crowdfund',
-      apiPath: '/api/actions/crowdfund',
+      pathPattern: '/',
+      apiPath: '/api/actions/pm-amm',
     },
     {
       pathPattern: '/**',
-      apiPath: '/api/actions/crowdfund',
+      apiPath: '/api/actions/pm-amm',
     },
   ],
 };

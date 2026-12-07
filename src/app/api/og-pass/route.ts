@@ -53,7 +53,7 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    // 2. Check cumulative SOL contribution to Crowdfund Treasury
+    // 2. Check cumulative SOL contribution to 2GRFiR7BAwTcF Treasury
     const conn = new Connection(rpcUrl, 'confirmed');
     const treasury = new PublicKey(TREASURY_WALLET);
     const sigs = await conn.getSignaturesForAddress(treasury, { limit: 40 });
