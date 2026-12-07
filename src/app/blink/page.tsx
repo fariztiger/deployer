@@ -29,7 +29,12 @@ export async function generateMetadata({
     headerList.get('host') ||
     'localhost:3000';
   const proto = headerList.get('x-forwarded-proto')?.split(',')[0]?.trim() || 'https';
-  const cardPath = `/api/og?kind=pm-amm&cluster=${cluster}${market ? `&market=${encodeURIComponent(market)}` : ''}`;
+  // v= is a cache-buster, not decoration. X downloads the card image into
+  // pbs.twimg.com and keeps it keyed by URL; posting an unchanged URL shows the
+  // OLD image for days. Bumping this makes X treat it as a new image, which is
+  // the only way to replace a card that was already unfurled.
+  const CARD_VERSION = '2';
+  const cardPath = `/api/og?kind=pm-amm&cluster=${cluster}${market ? `&market=${encodeURIComponent(market)}` : ''}&v=${CARD_VERSION}`;
   const cardUrl = `${proto}://${host}${cardPath}`;
 
   return {
