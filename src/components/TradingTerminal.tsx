@@ -28,7 +28,6 @@ import { useToast } from './ToastProvider';
 import { AlertDialog, type AlertSpec } from './AlertDialog';
 import { BuyCoffeeModal } from './BuyCoffeeModal';
 import { FirstStepTour } from './FirstStepTour';
-import { PitchTeleprompter } from './PitchTeleprompter';
 import { confirmSignatureOutcome, extractSignatureFromError, isGasIssue, isMusdcIssue } from '@/lib/txStatus';
 import {
   AttentionMarket,
@@ -366,19 +365,6 @@ export function TradingTerminal() {
   const [autoGuardOnCabal, setAutoGuardOnCabal] = useState(true);
   const [coffeeOpen, setCoffeeOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
-  const [teleprompterOpen, setTeleprompterOpen] = useState(false);
-
-  // Global hotkey Ctrl+Shift+P (or Cmd+Shift+P) to toggle Pitch Teleprompter
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'p') {
-        e.preventDefault();
-        setTeleprompterOpen((v) => !v);
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
 
   // Smart Alerts State (Module 2)
   const [alertDrawerOpen, setAlertDrawerOpen] = useState(false);
@@ -1829,8 +1815,6 @@ export function TradingTerminal() {
         onOpenOgModal={() => setShowOgModal(true)}
         onOpenTour={() => setTourOpen(true)}
         onOpenCoffee={() => setCoffeeOpen(true)}
-        onToggleTeleprompter={() => setTeleprompterOpen((v) => !v)}
-        teleprompterOpen={teleprompterOpen}
       />
 
       {/* Unified Mindshare Movers Ticker Bar */}
@@ -2730,7 +2714,9 @@ export function TradingTerminal() {
           )}
 
           {/* TAB 4B: FULL $PREDICT pm-AMM ON-CHAIN ARENA */}
-          {leftTab === 'pm_amm_arena' && <PmAmmArena />}
+          {leftTab === 'pm_amm_arena' && (
+            <PmAmmArena onOpenPortfolio={() => handleHeaderTab('portfolio')} />
+          )}
 
           {/* TAB 5: ATTENTION PERPS (Restored 2-Column Big Telemetry Cards + Shock/Surge Triggers) */}
           {leftTab === 'perps' && (
@@ -3177,17 +3163,11 @@ export function TradingTerminal() {
       {/* Founder Appreciation — Buy Me a Coffee (Solana Mainnet) */}
       <BuyCoffeeModal open={coffeeOpen} onClose={() => setCoffeeOpen(false)} />
 
-      {/* FirstStep.js Interactive Guided Tour (Simple + Advanced Tracks) */}
+      {/* FirstStep Interactive Spotlight Tour (Simple + Advanced Tracks) */}
       <FirstStepTour
         open={tourOpen}
         onClose={() => setTourOpen(false)}
         onSelectTab={handleHeaderTab}
-      />
-
-      {/* Hackathon Pitch Teleprompter / Snippet Mode (Ctrl+Shift+P) */}
-      <PitchTeleprompter
-        open={teleprompterOpen}
-        onClose={() => setTeleprompterOpen(false)}
       />
     </div>
   );

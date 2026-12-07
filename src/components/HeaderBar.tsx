@@ -7,7 +7,6 @@ import {
   Coffee,
   Compass,
   Droplets,
-  FileText,
   KeyRound,
   Plus,
   Shield,
@@ -33,8 +32,6 @@ interface HeaderBarProps {
   onOpenOgModal: () => void;
   onOpenTour?: () => void;
   onOpenCoffee?: () => void;
-  onToggleTeleprompter?: () => void;
-  teleprompterOpen?: boolean;
 }
 
 export function HeaderBar({
@@ -51,8 +48,6 @@ export function HeaderBar({
   onOpenOgModal,
   onOpenTour,
   onOpenCoffee,
-  onToggleTeleprompter,
-  teleprompterOpen = false,
 }: HeaderBarProps) {
   const ogUnlocked = hasOgAccess(ogStatus);
   const { mode, activeOnChainPubkey, onChainBalances } = useExecutionMode();
@@ -198,29 +193,12 @@ export function HeaderBar({
               <button
                 type="button"
                 onClick={onOpenTour}
-                title="Interactive Guided Tour (Simple / Advanced)"
-                aria-label="Start interactive guided tour"
-                className="inline-flex h-9 items-center gap-1 rounded-xl border border-[#00F0FF]/30 bg-[#00F0FF]/[0.07] px-2 text-xs font-semibold text-[#00F0FF] transition hover:border-[#00F0FF]/60 hover:bg-[#00F0FF]/15 active:scale-95"
+                title="Start Interactive Quick Tour (Simple / Advanced)"
+                aria-label="Start interactive quick tour"
+                className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#00F0FF]/55 bg-[#00F0FF]/15 px-2.5 text-xs font-bold text-[#00F0FF] shadow-[0_0_16px_rgba(0,240,255,0.2)] transition hover:border-[#00F0FF] hover:bg-[#00F0FF]/25 active:scale-95"
               >
-                <Compass className="h-3.5 w-3.5" />
-                <span className="hidden 2xl:inline">Tour</span>
-              </button>
-            )}
-
-            {onToggleTeleprompter && (
-              <button
-                type="button"
-                data-tour="script-btn"
-                onClick={onToggleTeleprompter}
-                title="Pitch Teleprompter / Snippet Mode (Ctrl+Shift+P)"
-                aria-label="Toggle Pitch Teleprompter"
-                className={`hidden h-9 items-center gap-1 rounded-xl border px-2 text-xs font-semibold transition active:scale-95 md:inline-flex ${
-                  teleprompterOpen
-                    ? 'border-[#14F195]/60 bg-[#14F195]/20 text-[#14F195]'
-                    : 'border-white/10 bg-white/[0.04] text-slate-300 hover:border-[#00F0FF]/40 hover:text-white'
-                }`}
-              >
-                <FileText className="h-3.5 w-3.5" />
+                <Compass className="h-3.5 w-3.5 shrink-0" />
+                <span className="hidden sm:inline">Quick Tour</span>
               </button>
             )}
 
@@ -231,10 +209,10 @@ export function HeaderBar({
                 onClick={onOpenCoffee}
                 title="Buy Me a Coffee (Solana Mainnet)"
                 aria-label="Buy Me a Coffee on Solana"
-                className="inline-flex h-9 items-center gap-1 rounded-xl border border-amber-500/40 bg-amber-500/15 px-2 text-xs font-semibold text-amber-300 transition hover:border-amber-400 hover:bg-amber-500/25 active:scale-95"
+                className="inline-flex h-9 items-center gap-1 rounded-xl border border-amber-500/45 bg-amber-500/15 px-2.5 text-xs font-semibold text-amber-300 transition hover:border-amber-400 hover:bg-amber-500/25 active:scale-95"
               >
-                <Coffee className="h-3.5 w-3.5" />
-                <span className="hidden 2xl:inline">Coffee</span>
+                <Coffee className="h-3.5 w-3.5 shrink-0" />
+                <span className="hidden xl:inline">Coffee</span>
               </button>
             )}
 

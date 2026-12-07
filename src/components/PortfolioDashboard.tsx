@@ -2,6 +2,7 @@
 
 import { FundWalletCard } from './FundWalletCard';
 import { DevnetWalletPanel } from './DevnetWalletPanel';
+import { RedeemPairPanel } from './RedeemPairPanel';
 import { TruthPanel } from './TruthPanel';
 
 import { useState } from 'react';
@@ -259,6 +260,9 @@ export function PortfolioDashboard({
           <span className="ml-3 text-white">{onChainBalances.mUsdc.toFixed(2)} mUSDC · {onChainBalances.sol.toFixed(4)} SOL</span>
         </div>
       )}
+
+      {/* Relocated Ownership Control: Native @pm-amm/sdk Redeem Pair + CU Telemetry */}
+      <RedeemPairPanel onGoToPmAmm={() => onGoToEngine('pmamm')} />
 
       <div className="glass-card rounded-2xl p-4">
         <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
