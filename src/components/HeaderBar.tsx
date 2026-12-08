@@ -16,7 +16,7 @@ import { useExecutionMode } from '@/lib/executionMode';
 import { ModeSwitcher } from './ModeSwitcher';
 import { WalletButton } from './WalletButton';
 
-export type HeaderTab = 'screener' | 'binary' | 'perps' | 'pmamm' | 'portfolio';
+export type HeaderTab = 'screener' | 'binary' | 'perps' | 'pmamm' | 'portfolio' | 'blink';
 
 interface HeaderBarProps {
   activeTab: HeaderTab;
@@ -56,6 +56,7 @@ export function HeaderBar({
     { id: 'screener', label: 'Discover', short: 'Discover' },
     { id: 'pmamm', label: '$PREDICT', short: '$PREDICT' },
     { id: 'portfolio', label: 'Portfolio', short: 'Portfolio' },
+    { id: 'blink', label: 'Sovereign Blink', short: 'Blink' },
   ];
 
   // Show the balance belonging ONLY to the active mode!
@@ -68,11 +69,37 @@ export function HeaderBar({
 
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-[#07070D]/90 backdrop-blur-xl">
-      <div className="mx-auto max-w-[1680px] px-3 sm:px-6">
-        <div className="flex min-h-[56px] flex-wrap items-center justify-between gap-x-2 gap-y-1 py-1.5 lg:min-h-[64px] xl:flex-nowrap lg:py-1">
+      <div className="mx-auto max-w-[1680px] px-2 sm:px-6">
+        <div className="flex items-center justify-between gap-2 py-2 lg:hidden">
+          <Link href="/" aria-label="Sovereign Predict home" className="flex min-w-0 shrink items-center gap-2">
+            <img src="/images/logo-square.png" alt="" className="h-9 w-9 shrink-0 rounded-lg border border-[#00F0FF]/45 object-cover" />
+            <span className="hidden whitespace-nowrap font-display text-xs font-extrabold tracking-[0.035em] text-white min-[420px]:inline">SOVEREIGN PREDICT</span>
+          </Link>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button type="button" onClick={onOpenAlerts} aria-label={`Smart alerts (${activeAlertsCount} active)`} className="relative inline-flex h-9 min-w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] px-2 text-slate-200">
+              <Bell className="h-4 w-4 text-amber-400" />
+              <span className="ml-1 font-mono text-[10px] tabular-nums">{activeAlertsCount}</span>
+              {unreadEventsCount > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#14F195] px-1 text-[9px] font-bold text-black">{unreadEventsCount}</span>}
+            </button>
+            <button type="button" onClick={onToggleShielded} aria-label={`Sovereign Shield ${shieldedMode ? 'ON' : 'OFF'}`} title={`Sovereign Shield ${shieldedMode ? 'ON' : 'OFF'}`} className={`inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border px-2 text-[10px] font-mono font-bold ${shieldedMode ? 'border-[#14F195]/50 bg-[#14F195]/15 text-[#14F195]' : 'border-white/10 bg-white/[0.04] text-slate-500'}`}>
+              <Shield className="h-4 w-4" />
+              <span>{shieldedMode ? 'ON' : 'OFF'}</span>
+            </button>
+            <WalletButton onOpenFaucet={onOpenDeposit} alwaysShow />
+          </div>
+        </div>
+        <div className="flex items-center justify-between gap-2 pb-2 lg:hidden">
+          <button type="button" data-tour="balance-chip" onClick={onOpenDeposit} title="Open active mode balance and funding" className="inline-flex min-w-0 flex-1 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-2 text-left font-mono text-[11px] font-bold text-white tabular-nums">
+            <span className="shrink-0 text-slate-400">BAL</span><span className="truncate">{balanceChipLabel}</span><Plus className="h-3.5 w-3.5 shrink-0 text-[#00F0FF]" />
+          </button>
+          <div aria-label={`Active mode: ${mode}`} className={`inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border px-2 font-mono text-[10px] font-bold ${mode === 'burner' ? 'border-amber-400/40 bg-amber-400/10 text-amber-200' : mode === 'paper' ? 'border-[#00F0FF]/40 bg-[#00F0FF]/10 text-[#00F0FF]' : 'border-[#14F195]/40 bg-[#14F195]/10 text-[#14F195]'}`}>
+            <span className="h-1.5 w-1.5 rounded-full bg-current" />{mode.toUpperCase()}
+          </div>
+        </div>
+        <div className="hidden min-h-[56px] flex-wrap items-center justify-between gap-x-2 gap-y-1 py-1.5 lg:flex lg:min-h-[64px] 2xl:flex-nowrap">
           {/* Brand */}
           <Link href="/" className="group order-1 flex shrink-0 items-center gap-2">
-            <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-xl border border-[#00F0FF]/45 bg-[#0D0B1A] shadow-[0_0_20px_rgba(0,240,255,0.2)] transition-transform group-hover:scale-105">
+            <div className="relative h-12 w-12 sm:h-14 sm:w-14 shrink-0 overflow-hidden rounded-xl border border-[#00F0FF]/45 bg-[#0D0B1A] shadow-[0_0_20px_rgba(0,240,255,0.2)] transition-transform group-hover:scale-105">
               <img
                 src="/images/logo-square.png"
                 alt="Sovereign Predict"
@@ -80,7 +107,7 @@ export function HeaderBar({
               />
             </div>
             <div className="hidden items-center gap-1.5 md:flex">
-              <span className="whitespace-nowrap text-[13px] font-bold tracking-[0.06em] text-white">
+              <span className="whitespace-nowrap text-[18px] xl:text-[20px] font-bold tracking-[0.03em] text-white">
                 SOVEREIGN PREDICT
               </span>
             </div>
@@ -110,16 +137,17 @@ export function HeaderBar({
               ))}
               <Link
                 href="/glossary"
-                className="hidden items-center gap-1 h-9 whitespace-nowrap rounded-xl px-3 text-xs font-medium text-slate-300 transition hover:bg-white/5 hover:text-[#00F0FF] xl:inline-flex"
+                aria-label="Glossary"
+                title="Glossary"
+                className="hidden h-9 w-9 items-center justify-center rounded-xl text-slate-300 transition hover:bg-white/5 hover:text-[#00F0FF] xl:inline-flex"
               >
-                <BookOpen className="h-3.5 w-3.5 text-[#B829EA]" />
-                <span>Glossary</span>
+                <BookOpen className="h-4 w-4 text-[#B829EA]" />
               </Link>
             </div>
           </nav>
 
           {/* Controls */}
-          <div className="no-scrollbar order-2 flex min-w-0 max-w-full items-center gap-1 overflow-x-auto sm:order-3 sm:gap-1.5">
+          <div className="no-scrollbar order-2 hidden min-w-0 max-w-full items-center gap-1 overflow-x-auto sm:order-3 sm:gap-1.5 lg:flex">
             <button
               type="button"
               onClick={onOpenAlerts}
@@ -170,21 +198,22 @@ export function HeaderBar({
               }`}
             >
               <Shield className="h-3.5 w-3.5" />
-              <span className="hidden xl:inline">Shield {shieldedMode ? 'ON' : 'OFF'}</span>
+              <span>Shield {shieldedMode ? 'ON' : 'OFF'}</span>
             </button>
 
             <button
               type="button"
               onClick={onOpenOgModal}
-              title="Sovereign OG Pass utility"
-              className={`hidden h-9 items-center gap-1 whitespace-nowrap rounded-xl border px-2.5 text-xs font-semibold transition active:scale-95 md:inline-flex ${
+              title={`Sovereign OG Pass ${ogUnlocked ? 'active' : 'inactive'} · open utility`}
+              aria-label={`OG Pass ${ogUnlocked ? 'active' : 'inactive'}`}
+              className={`hidden h-9 items-center gap-1 whitespace-nowrap rounded-xl border px-2 text-xs font-semibold transition active:scale-95 md:inline-flex ${
                 ogUnlocked
                   ? 'border-[#B829EA]/60 bg-[#B829EA]/20 text-[#e5a8ff]'
-                  : 'border-white/10 bg-white/[0.04] text-slate-300 hover:border-[#B829EA]/50'
+                  : 'border-white/10 bg-white/[0.04] text-slate-500 hover:border-white/20'
               }`}
             >
               <KeyRound className="h-3.5 w-3.5" />
-              <span className="hidden 2xl:inline">{ogUnlocked ? 'OG Active' : 'OG Pass'}</span>
+              <span>OG</span>
             </button>
 
             {onOpenTour && (

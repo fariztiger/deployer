@@ -12,6 +12,7 @@ import {
   ArrowDownRight,
   ArrowUpRight,
   Bell,
+  BookOpen,
   ChevronDown,
   ChevronUp,
   Coins,
@@ -128,6 +129,7 @@ import { MobileTradeSheet } from './MobileTradeSheet';
 import { OrderTicketCard } from './OrderTicketCard';
 import { OpportunityRadar } from './OpportunityRadar';
 import { PortfolioDashboard } from './PortfolioDashboard';
+import { SovereignBlinkHub } from './SovereignBlinkHub';
 import { QuickStartGuide, QuickStartStep } from './QuickStartGuide';
 
 type LeftFeedTab = 'pump' | 'smart_money' | 'poly_arb' | 'binary' | 'pm_amm_arena' | 'perps';
@@ -364,7 +366,9 @@ export function TradingTerminal() {
   const [webhookEvents, setWebhookEvents] = useState<AlphaWebhookFeedItem[]>([]);
   const [autoGuardOnCabal, setAutoGuardOnCabal] = useState(true);
   const [coffeeOpen, setCoffeeOpen] = useState(false);
+  const [mindsharePaused, setMindsharePaused] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
+  const [blinkHubMarket, setBlinkHubMarket] = useState<string | null>(null);
 
   // Smart Alerts State (Module 2)
   const [alertDrawerOpen, setAlertDrawerOpen] = useState(false);
@@ -815,6 +819,11 @@ export function TradingTerminal() {
   ]);
 
   // Sync Header Tab <-> Left Tab & Order Mode cleanly
+  const openSovereignBlink = (marketPda?: string) => {
+    setBlinkHubMarket(marketPda ?? null);
+    setHeaderTab('blink');
+  };
+
   const handleHeaderTab = (tab: HeaderTab) => {
     setHeaderTab(tab);
     if (tab === 'screener') setLeftTab('pump');
@@ -1817,33 +1826,22 @@ export function TradingTerminal() {
         onOpenCoffee={() => setCoffeeOpen(true)}
       />
 
-      {/* Unified Mindshare Movers Ticker Bar */}
+      {/* Mindshare movers: continuous, pausable ticker on mobile; readable rail on desktop. */}
       <div className="border-b border-white/10 bg-[#080713]/85 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1680px] items-center gap-3 overflow-x-auto px-4 py-1.5 font-mono text-[11px] sm:px-6">
-          <span className="shrink-0 font-bold tracking-wider text-[#B829EA]">
-            ⚡ MINDSHARE MOVERS:
-          </span>
-          {attentionMarkets.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              onClick={() => {
-                setSelectedAttentionId(m.id);
-                setLinkedTokenMint(null);
-                setOrderMode('attention');
-                setLeftTab('perps');
-                setHeaderTab('perps');
-              }}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-slate-200 transition hover:bg-white/10"
-            >
-              <span className="font-bold text-white">${m.ticker}</span>
-              <span className="text-slate-400">{m.indexScore.toFixed(1)}</span>
-              <span className={m.change24h >= 0 ? 'font-bold text-[#14F195]' : 'font-bold text-rose-400'}>
-                {m.change24h >= 0 ? '+' : ''}
-                {m.change24h.toFixed(1)}%
-              </span>
-            </button>
-          ))}
+        <div className="mx-auto hidden max-w-[1680px] items-center gap-3 overflow-x-auto px-4 py-1.5 font-mono text-[11px] sm:px-6 lg:flex">
+          <span className="shrink-0 font-bold tracking-wider text-[#B829EA]">⚡ MINDSHARE MOVERS:</span>
+          {attentionMarkets.map((m) => <button key={m.id} type="button" onClick={() => { setSelectedAttentionId(m.id); setLinkedTokenMint(null); setOrderMode('attention'); setLeftTab('perps'); setHeaderTab('perps'); }} className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-slate-200 transition hover:bg-white/10"><span className="font-bold text-white">${m.ticker}</span><span className="text-slate-400">{m.indexScore.toFixed(1)}</span><span className={m.change24h >= 0 ? 'font-bold text-[#14F195]' : 'font-bold text-rose-400'}>{m.change24h >= 0 ? '+' : ''}{m.change24h.toFixed(1)}%</span></button>)}
+        </div>
+        <div className="flex h-8 items-center gap-2 overflow-hidden px-2 lg:hidden">
+          <span className="shrink-0 font-mono text-[9px] font-bold text-[#B829EA]">⚡ MOVERS</span>
+          <div className="min-w-0 flex-1 overflow-hidden" aria-label="Mindshare movers ticker">
+            <div className={`sp-mindshare-track ${mindsharePaused ? 'is-paused' : ''}`}>
+              {[0, 1].map((copy) => <div key={copy} className="flex shrink-0 items-center gap-2 pr-2" aria-hidden={copy === 1}>
+                {attentionMarkets.map((m) => <button key={`${copy}-${m.id}`} type="button" tabIndex={copy ? -1 : 0} onClick={() => { setSelectedAttentionId(m.id); setLinkedTokenMint(null); setOrderMode('attention'); setLeftTab('perps'); setHeaderTab('perps'); }} className="inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 font-mono text-[10px] text-slate-200 hover:bg-white/10"><span className="font-bold text-white">${m.ticker}</span><span className="text-slate-500">{m.indexScore.toFixed(0)}</span><span className={m.change24h >= 0 ? 'font-bold text-[#14F195]' : 'font-bold text-rose-400'}>{m.change24h >= 0 ? '+' : ''}{m.change24h.toFixed(1)}%</span></button>)}
+              </div>)}
+            </div>
+          </div>
+          <button type="button" onClick={() => setMindsharePaused((v) => !v)} aria-label={mindsharePaused ? 'Resume mindshare ticker' : 'Pause mindshare ticker'} className="shrink-0 rounded px-1.5 py-1 font-mono text-[9px] text-slate-400">{mindsharePaused ? 'PLAY' : 'PAUSE'}</button>
         </div>
       </div>
 
@@ -1876,6 +1874,8 @@ export function TradingTerminal() {
             onOpenTicket={openTicket}
           />
         </main>
+      ) : headerTab === 'blink' ? (
+        <SovereignBlinkHub key={blinkHubMarket ?? 'default'} initialMarket={blinkHubMarket} />
       ) : (
       <main className="mx-auto grid max-w-[1680px] grid-cols-1 gap-4 px-3 pb-32 pt-3 sm:gap-5 sm:px-6 sm:pt-6 lg:grid-cols-12 lg:pb-8">
         {/* DISCOVERY / MARKETS PANEL */}
@@ -1970,7 +1970,7 @@ export function TradingTerminal() {
           )}
 
           {/* Single-Row Sub-Tab Strip (swipe rail on phones, wraps on desktop) */}
-          <div className="sp-rail no-scrollbar w-full items-center justify-start gap-1.5 pb-0.5 lg:flex-wrap lg:overflow-visible">
+          <div className="grid w-full grid-cols-3 gap-1.5 pb-0.5 sm:grid-cols-6 lg:flex lg:flex-wrap lg:overflow-visible">
             {(
               [
                 // pm-AMM sits last: it is the only tab that swaps to a
@@ -2001,7 +2001,7 @@ export function TradingTerminal() {
                     setHeaderTab('screener');
                   }
                 }}
-                className={`clay-pill inline-flex h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-full px-3 text-sm font-semibold transition active:scale-95 lg:flex-1 ${
+                className={`clay-pill inline-flex h-10 min-w-0 w-full items-center justify-center whitespace-nowrap rounded-full px-1.5 text-xs font-semibold transition active:scale-95 sm:px-3 sm:text-sm lg:flex-1 ${
                   leftTab === tab.id
                     ? tab.id === 'pm_amm_arena'
                       ? 'border-[#B829EA]/70 text-[#e5a8ff]'
@@ -2171,12 +2171,13 @@ export function TradingTerminal() {
 
               {/* Mobile card view — dense pro table stays on md+ */}
               <div className="space-y-2 lg:hidden">
-                {evaluatedTokens.map((ev) => {
+                {evaluatedTokens.map((ev, tourIndex) => {
                   const isLinked = linkedTokenMint === ev.token.mint && orderMode === 'attention';
                   const isExpanded = expandedMint === ev.token.mint;
                   return (
                     <div
                       key={`m-${ev.token.mint}`}
+                      data-tour={tourIndex === 0 ? "gate-row" : undefined}
                       className={`rounded-xl border p-2.5 ${
                         isLinked
                           ? 'border-[#14F195]/45 bg-[#14F195]/[0.07]'
@@ -2262,7 +2263,7 @@ export function TradingTerminal() {
                       </div>
 
                       {isExpanded && (
-                        <div className="mt-2 space-y-1 rounded-lg border border-white/10 bg-black/30 p-2 font-mono text-[10px]">
+                        <div data-tour={tourIndex === 0 ? "gate-details" : undefined} className="mt-2 space-y-1 rounded-lg border border-white/10 bg-black/30 p-2 font-mono text-[10px]">
                           {ev.gates.map((g) => (
                             <div key={g.id} className="flex justify-between gap-2">
                               <span className="truncate text-slate-300">{g.label}</span>
@@ -2325,13 +2326,14 @@ export function TradingTerminal() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#1E293B]/70">
-                    {evaluatedTokens.map((ev) => {
+                    {evaluatedTokens.map((ev, tourIndex) => {
                       const isExpanded = expandedMint === ev.token.mint;
                       const isLinked = linkedTokenMint === ev.token.mint && orderMode === 'attention';
                       const hasRule = alertRules.some((r) => r.assetKey === ev.token.symbol && r.enabled);
                       return (
                         <Fragment key={ev.token.mint}>
                           <tr
+                            data-tour={tourIndex === 0 ? "gate-row" : undefined}
                             onClick={() => {
                               const nextMint = isExpanded ? null : ev.token.mint;
                               setExpandedMint(nextMint);
@@ -2464,7 +2466,7 @@ export function TradingTerminal() {
 
                           {/* Expanded Inline Drawer: 5 Hard Gates + 5 Pillars + Why Fired */}
                           {isExpanded && (
-                            <tr key={`${ev.token.mint}-drawer`} className="bg-[#080B11]">
+                            <tr key={`${ev.token.mint}-drawer`} data-tour={tourIndex === 0 ? "gate-details" : undefined} className="bg-[#080B11]">
                               <td colSpan={7} className="p-3">
                                 <div className="grid gap-3 md:grid-cols-2">
                                   {/* Hard Gates */}
@@ -2740,7 +2742,7 @@ export function TradingTerminal() {
 
           {/* TAB 4B: FULL $PREDICT pm-AMM ON-CHAIN ARENA */}
           {leftTab === 'pm_amm_arena' && (
-            <PmAmmArena onOpenPortfolio={() => handleHeaderTab('portfolio')} />
+            <PmAmmArena onOpenPortfolio={() => handleHeaderTab('portfolio')} onLaunchBlink={openSovereignBlink} />
           )}
 
           {/* TAB 5: ATTENTION PERPS (Restored 2-Column Big Telemetry Cards + Shock/Surge Triggers) */}
@@ -3065,15 +3067,24 @@ export function TradingTerminal() {
         unrealizedPnlUsd={navUnrealizedUsd}
         onOpenTicket={openTicket}
         ticketOpen={sheetOpen}
+        shieldedMode={shieldedMode}
+        onToggleShielded={() => setShieldedMode((v) => !v)}
+        ogUnlocked={hasOgAccess(ogStatus)}
+        onOpenTour={() => setTourOpen(true)}
+        onOpenCoffee={() => setCoffeeOpen(true)}
+        onOpenOg={() => setShowOgModal(true)}
+        onOpenSovereignBlink={() => openSovereignBlink()}
       />
 
       {/* Glossary stays reachable on phones now that the header nav is desktop-only */}
       <footer className="mx-auto max-w-[1680px] px-3 pb-28 pt-1 text-center lg:px-6 lg:pb-6">
         <a
           href="/glossary"
-          className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-[11px] font-medium text-slate-400 transition hover:border-[#00F0FF]/40 hover:text-[#00F0FF]"
+          aria-label="Glossary"
+          title="Glossary"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-slate-400 transition hover:border-[#00F0FF]/40 hover:text-[#00F0FF]"
         >
-          New to the jargon? Plain-English glossary →
+          <BookOpen className="h-4 w-4 text-[#B829EA]" />
         </a>
       </footer>
 
@@ -3191,8 +3202,15 @@ export function TradingTerminal() {
       {/* FirstStep Interactive Spotlight Tour (Simple + Advanced Tracks) */}
       <FirstStepTour
         open={tourOpen}
-        onClose={() => setTourOpen(false)}
+        onClose={() => { setTourOpen(false); setSheetOpen(false); }}
         onSelectTab={handleHeaderTab}
+        onPrepareStep={(id) => {
+          if (id.startsWith('adv-gate') || id === 'adv-pillars') {
+            if (evaluatedTokens[0]) setExpandedMint(evaluatedTokens[0].token.mint);
+          }
+          const ticketStep = ['adv-exit', 'adv-shock', 'adv-depth'].includes(id);
+          setSheetOpen(ticketStep && window.innerWidth < 1024);
+        }}
       />
     </div>
   );

@@ -87,6 +87,7 @@ interface UserMarketBalances {
 interface PmAmmArenaProps {
   prefillQuestion?: string;
   onOpenPortfolio?: () => void;
+  onLaunchBlink?: (marketPda: string) => void;
 }
 
 const SWAP_DIRECTIONS: { id: SwapDirection; label: string; short: string; inUnit: 'mUSDC' | 'YES' | 'NO'; outUnit: 'YES' | 'NO' | 'mUSDC' }[] = [
@@ -98,7 +99,7 @@ const SWAP_DIRECTIONS: { id: SwapDirection; label: string; short: string; inUnit
   { id: 'noToYes', label: 'Flip NO → YES (0% Fee)', short: 'NO→YES', inUnit: 'NO', outUnit: 'YES' },
 ];
 
-export function PmAmmArena({ prefillQuestion, onOpenPortfolio }: PmAmmArenaProps) {
+export function PmAmmArena({ prefillQuestion, onOpenPortfolio, onLaunchBlink }: PmAmmArenaProps) {
   const wallet = useWallet();
   const execution = useExecutionMode();
   const { mode, burnerKeypair, judgeUnlocked, judgeKeypair } = execution;
@@ -1261,6 +1262,7 @@ export function PmAmmArena({ prefillQuestion, onOpenPortfolio }: PmAmmArenaProps
                 type="button"
                 onClick={() => void runSwapSmokeTest()}
                 disabled={Boolean(txPending) || !selectedMarket}
+                data-tour="test-swap"
                 title="Dry-run a 1 mUSDC swap in the cluster simulator — spends nothing"
                 className="clay-pill inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 font-mono text-[13px] font-bold text-[#14F195] disabled:opacity-40"
               >
@@ -1386,7 +1388,7 @@ export function PmAmmArena({ prefillQuestion, onOpenPortfolio }: PmAmmArenaProps
       ) : (
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Left: Live On-Chain Markets */}
-        <div className="order-2 min-w-0 space-y-3 lg:order-1 lg:col-span-7">
+        <div className="order-2 flex min-h-0 min-w-0 flex-col gap-3 lg:order-1 lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <button
@@ -1452,7 +1454,7 @@ export function PmAmmArena({ prefillQuestion, onOpenPortfolio }: PmAmmArenaProps
               </p>
             </div>
           ) : (
-            <div className="space-y-3 max-h-[640px] overflow-y-auto pr-1">
+            <div className={`max-h-[640px] space-y-3 overflow-y-auto pr-1 ${selectedMarket ? 'lg:max-h-none lg:min-h-0 lg:flex-1 lg:basis-0' : ''}`}>
               {visibleMarkets.slice(0, 24).map(({ decoded }, cardIndex) => {
                 const isSel = selectedMarket?.decoded.publicKey === decoded.publicKey;
                 const yesPct = (decoded.yesPrice * 100).toFixed(1);
@@ -1504,8 +1506,8 @@ export function PmAmmArena({ prefillQuestion, onOpenPortfolio }: PmAmmArenaProps
                           <span className="font-mono text-[9px] text-slate-500">newest deployment</span>
                         )}
                       </div>
-                      <div className="mt-1 flex flex-wrap items-center gap-2 font-mono text-[9px] text-slate-500">
-                        <span className="truncate">PDA {decoded.publicKey}</span>
+                      <div className="mt-1 flex min-w-0 max-w-full flex-wrap items-center gap-2 font-mono text-xs text-slate-300">
+                        <span className="min-w-0 break-all">PDA {decoded.publicKey}</span>
                         <a
                           href={solscanAccount(decoded.publicKey, 'devnet')}
                           target="_blank"
@@ -1515,17 +1517,25 @@ export function PmAmmArena({ prefillQuestion, onOpenPortfolio }: PmAmmArenaProps
                           Scanner ↗
                         </a>
                       </div>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          void copyBlink(decoded.publicKey);
-                        }}
-                        className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-1 font-mono text-[10px] text-slate-300 hover:border-[#00F0FF]/40"
-                      >
-                        {copiedKey === decoded.publicKey ? <Check className="h-3 w-3 text-[#14F195]" /> : <Copy className="h-3 w-3" />}
-                        Blink
-                      </button>
+                      <div className="inline-flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={(e) => { e.stopPropagation(); void copyBlink(decoded.publicKey); }}
+                          title="Copy this market's shareable Blink link"
+                          className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-1 font-mono text-[10px] text-slate-300 hover:border-[#00F0FF]/40"
+                        >
+                          {copiedKey === decoded.publicKey ? <Check className="h-3 w-3 text-[#14F195]" /> : <Copy className="h-3 w-3" />}
+                          {copiedKey === decoded.publicKey ? 'Copied' : 'Copy Blink'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => { e.stopPropagation(); onLaunchBlink?.(decoded.publicKey); }}
+                          title="Open this market in Sovereign Blink"
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#00F0FF]/25 bg-[#00F0FF]/[.06] px-2 py-1 font-mono text-[10px] font-bold text-[#8ceaf4] hover:border-[#00F0FF]/50"
+                        >
+                          <ExternalLink className="h-3 w-3" />Launch
+                        </button>
+                      </div>
                     </div>
 
                     <h4 className="mt-2 font-display text-base font-bold text-white">{decoded.name}</h4>
@@ -1633,7 +1643,7 @@ export function PmAmmArena({ prefillQuestion, onOpenPortfolio }: PmAmmArenaProps
 
               {/* Spendable balance for the signer that will actually sign this swap */}
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 bg-black/35 px-3 py-2">
-                <div className="flex items-center gap-3 font-mono text-[11px]">
+                <div className="flex flex-wrap items-center gap-3 font-mono text-sm">
                   <span className="text-slate-400">
                     mUSDC <strong className="ml-1 text-[#00F0FF]">{balances.mUsdc.toFixed(2)}</strong>
                   </span>
@@ -1804,7 +1814,7 @@ export function PmAmmArena({ prefillQuestion, onOpenPortfolio }: PmAmmArenaProps
                 <button
                   type="button"
                   onClick={onOpenPortfolio}
-                  className="mt-3 flex w-full items-center justify-between gap-2 rounded-xl border border-[#00F0FF]/25 bg-[#00F0FF]/[0.05] px-3 py-2 text-left font-mono text-[10px] text-slate-300 transition hover:border-[#00F0FF]/55 hover:text-white"
+                  className="mt-3 flex w-full items-center justify-between gap-2 rounded-xl border border-[#00F0FF]/25 bg-[#00F0FF]/[0.05] px-3 py-2 text-left font-mono text-sm leading-snug text-slate-200 transition hover:border-[#00F0FF]/55 hover:text-white"
                 >
                   <span>
                     <RefreshCw className="mr-1.5 inline h-3 w-3 text-[#00F0FF]" />
@@ -1847,7 +1857,7 @@ export function PmAmmArena({ prefillQuestion, onOpenPortfolio }: PmAmmArenaProps
                   </p>
                 )}
                 {poolEconomics && (
-                  <div className="mt-2 rounded-xl border border-[#B829EA]/25 bg-[#B829EA]/[0.07] p-2.5">
+                  <div data-tour="lp-economics" className="mt-2 rounded-xl border border-[#B829EA]/25 bg-[#B829EA]/[0.07] p-3">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#e5a8ff]">
                         LP net expected value
@@ -1862,28 +1872,28 @@ export function PmAmmArena({ prefillQuestion, onOpenPortfolio }: PmAmmArenaProps
                         {poolEconomics.isPositiveEv ? '+EV YIELD' : 'LVR DECAY RISK'}
                       </span>
                     </div>
-                    <div className="mt-1.5 grid grid-cols-3 gap-2 font-mono text-[10px] tabular-nums">
+                    <div className="mt-1.5 grid grid-cols-3 gap-2 font-mono text-xs tabular-nums">
                       <div>
-                        <span className="block text-[9px] text-slate-400">Fees / day</span>
+                        <span className="block text-[11px] text-slate-400">Fees / day</span>
                         <strong className="text-[#14F195]">
                           ${poolEconomics.feeYieldDailyUsd.toFixed(2)}
                         </strong>
                       </div>
                       <div>
-                        <span className="block text-[9px] text-slate-400">LVR / day</span>
+                        <span className="block text-[11px] text-slate-400">LVR / day</span>
                         <strong className="text-rose-300">
                           −${poolEconomics.lvrDailyUsd.toFixed(2)}
                         </strong>
                       </div>
                       <div>
-                        <span className="block text-[9px] text-slate-400">Net / $100</span>
+                        <span className="block text-[11px] text-slate-400">Net / $100</span>
                         <strong className={poolEconomics.isPositiveEv ? 'text-[#00F0FF]' : 'text-rose-300'}>
                           {poolEconomics.netEvPer100Usd >= 0 ? '+' : '−'}$
                           {Math.abs(poolEconomics.netEvPer100Usd).toFixed(2)}
                         </strong>
                       </div>
                     </div>
-                    <p className="mt-1 text-[9px] leading-snug text-slate-400">
+                    <p className="mt-1 text-xs leading-snug text-slate-300">
                       Est. {poolEconomics.apyPct.toFixed(0)}% APY at 25% daily pool turnover, 2% swap
                       fee. LVR is the pool&apos;s own expected loss-versus-rebalance.
                     </p>
@@ -2003,13 +2013,13 @@ export function PmAmmArena({ prefillQuestion, onOpenPortfolio }: PmAmmArenaProps
                 </h4>
                 <div className="mt-2 grid grid-cols-2 gap-2 font-mono text-[11px]">
                   <div className="rounded-lg border border-[#14F195]/35 bg-[#14F195]/10 px-2.5 py-2">
-                    <span className="block text-[9px] text-slate-400">YES</span>
+                    <span className="block text-[11px] text-slate-400">YES</span>
                     <strong className="text-[#14F195]">
                       {(selectedMarket.decoded.yesPrice * 100).toFixed(1)}%
                     </strong>
                   </div>
                   <div className="rounded-lg border border-rose-400/35 bg-rose-500/10 px-2.5 py-2">
-                    <span className="block text-[9px] text-slate-400">NO</span>
+                    <span className="block text-[11px] text-slate-400">NO</span>
                     <strong className="text-rose-300">
                       {(selectedMarket.decoded.noPrice * 100).toFixed(1)}%
                     </strong>

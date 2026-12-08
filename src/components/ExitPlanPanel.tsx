@@ -81,8 +81,10 @@ export function ExitPlanPanel({
       </div>
 
       {/* Module 1.1: Collapsible Exit Plan */}
-      <div className="rounded-lg border border-[#1E293B] bg-[#080B11]">
+      <div data-tour="exit-plan" className="rounded-lg border border-[#1E293B] bg-[#080B11]">
         <button
+          data-tour="exit-toggle"
+          aria-expanded={expanded}
           type="button"
           onClick={() => setExpanded((v) => !v)}
           className="flex w-full items-center justify-between px-3 py-2 text-left"
@@ -113,7 +115,7 @@ export function ExitPlanPanel({
 
             {/* 1-Click Presets */}
             <div className="flex items-center justify-between gap-1.5">
-              <div className="grid flex-1 grid-cols-3 gap-1.5">
+              <div data-tour="exit-presets" className="grid flex-1 grid-cols-3 gap-1.5">
                 {(['safe', 'balanced', 'aggressive'] as const).map((preset) => (
                   <button
                     key={preset}
@@ -276,7 +278,7 @@ export function ExitPlanPanel({
             </div>
 
             {/* 1.8 Shock Test Pre-Trade Simulator (OG Pass gated) */}
-            <div className="flex items-center justify-between gap-2">
+            <div data-tour="shock-test" className="flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={() => {

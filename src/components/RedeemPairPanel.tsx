@@ -46,7 +46,7 @@ interface PortfolioMarketRow {
 }
 
 interface CuTelemetry {
-  op: 'redeemPair' | 'swap';
+  op: 'redeemPair' | 'claimWinnings' | 'swap';
   label: string;
   units: number;
   ok: boolean;
@@ -117,61 +117,58 @@ export function RedeemPairPanel({ onGoToPmAmm }: RedeemPairPanelProps) {
         redeemablePairs: 0,
       }));
 
-      // Fetch user's YES/NO SPL balances for top 15 markets (batched via getMultipleAccountsInfo)
-      const sortedBase = mapped
-        .sort((a, b) => {
-          // Prioritize expired-unresolved first, then highest TVL
-          const aExp = a.decoded.isExpired && !a.decoded.resolved ? 1 : 0;
-          const bExp = b.decoded.isExpired && !b.decoded.resolved ? 1 : 0;
-          if (aExp !== bExp) return bExp - aExp;
-          return b.decoded.poolValueUsdc - a.decoded.poolValueUsdc;
-        })
-        .slice(0, 20);
-
-      if (activeOnChainPubkey && sortedBase.length > 0) {
-        const atas: PublicKey[] = [];
-        for (const r of sortedBase) {
-          atas.push(getAssociatedTokenAddressSync(r.raw.yesMint, activeOnChainPubkey));
-          atas.push(getAssociatedTokenAddressSync(r.raw.noMint, activeOnChainPubkey));
+      // Scan the active wallet's YES/NO associated token accounts across every market.
+      // RPC allows at most 100 accounts per getMultipleAccountsInfo request.
+      if (activeOnChainPubkey && mapped.length > 0) {
+        const tokenAccounts: PublicKey[] = [];
+        for (const row of mapped) {
+          tokenAccounts.push(getAssociatedTokenAddressSync(row.raw.yesMint, activeOnChainPubkey));
+          tokenAccounts.push(getAssociatedTokenAddressSync(row.raw.noMint, activeOnChainPubkey));
         }
-        try {
-          const infos = await devnetConnection.getMultipleAccountsInfo(atas, 'confirmed');
-          for (let i = 0; i < sortedBase.length; i++) {
-            const yesInfo = infos[i * 2];
-            const noInfo = infos[i * 2 + 1];
-            const parseSplAmount = (buf?: Buffer | Uint8Array | null) => {
-              if (!buf || buf.length < 72) return 0;
-              const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
-              const raw = dv.getBigUint64(64, true);
-              return Number(raw) / 1_000_000;
-            };
-            const y = parseSplAmount(yesInfo?.data);
-            const n = parseSplAmount(noInfo?.data);
-            sortedBase[i].yesBalance = y;
-            sortedBase[i].noBalance = n;
-            sortedBase[i].redeemablePairs = Math.max(0, Math.min(y, n));
-          }
-        } catch {
-          // Non-fatal: keep zero balances if RPC rejects batch call
+
+        const infos: Awaited<ReturnType<typeof devnetConnection.getMultipleAccountsInfo>> = [];
+        for (let offset = 0; offset < tokenAccounts.length; offset += 100) {
+          const batch = await devnetConnection.getMultipleAccountsInfo(
+            tokenAccounts.slice(offset, offset + 100),
+            'confirmed'
+          );
+          infos.push(...batch);
+        }
+
+        const parseSplAmount = (buf?: Buffer | Uint8Array | null) => {
+          if (!buf || buf.length < 72) return 0;
+          const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+          return Number(view.getBigUint64(64, true)) / 1_000_000;
+        };
+
+        for (let i = 0; i < mapped.length; i++) {
+          const yes = parseSplAmount(infos[i * 2]?.data);
+          const no = parseSplAmount(infos[i * 2 + 1]?.data);
+          mapped[i].yesBalance = yes;
+          mapped[i].noBalance = no;
+          mapped[i].redeemablePairs = Math.max(0, Math.min(yes, no));
         }
       }
 
-      // Surface markets where user holds redeemable pairs or YES/NO at the very top
-      sortedBase.sort((a, b) => {
+      // The picker is position-led: never show unrelated global expiry markets.
+      const walletMarkets = mapped.filter((row) => row.yesBalance > 0 || row.noBalance > 0);
+      walletMarkets.sort((a, b) => {
+        const aCanClaim = a.decoded.resolved &&
+          (a.decoded.winningSide === 1 ? a.yesBalance : a.noBalance) > 0 ? 1 : 0;
+        const bCanClaim = b.decoded.resolved &&
+          (b.decoded.winningSide === 1 ? b.yesBalance : b.noBalance) > 0 ? 1 : 0;
+        if (aCanClaim !== bCanClaim) return bCanClaim - aCanClaim;
         if (b.redeemablePairs !== a.redeemablePairs) return b.redeemablePairs - a.redeemablePairs;
-        const bHold = b.yesBalance + b.noBalance;
-        const aHold = a.yesBalance + a.noBalance;
-        if (bHold !== aHold) return bHold - aHold;
         const aExp = a.decoded.isExpired && !a.decoded.resolved ? 1 : 0;
         const bExp = b.decoded.isExpired && !b.decoded.resolved ? 1 : 0;
         if (aExp !== bExp) return bExp - aExp;
         return b.decoded.poolValueUsdc - a.decoded.poolValueUsdc;
       });
 
-      setRows(sortedBase);
+      setRows(walletMarkets);
       setSelectedPda((prev) => {
-        if (prev && sortedBase.some((r) => r.publicKey.toBase58() === prev)) return prev;
-        return sortedBase[0]?.publicKey.toBase58() ?? '';
+        if (prev && walletMarkets.some((r) => r.publicKey.toBase58() === prev)) return prev;
+        return walletMarkets[0]?.publicKey.toBase58() ?? '';
       });
     } catch (err) {
       setLoadError(
@@ -257,35 +254,46 @@ export function RedeemPairPanel({ onGoToPmAmm }: RedeemPairPanelProps) {
     [devnetConnection, mode, burnerKeypair, judgeUnlocked, judgeKeypair, wallet]
   );
 
-  const runRedeemPair = async (simulateOnly: boolean) => {
+  const selectedWinningBalance = selectedRow?.decoded.winningSide === 1
+    ? selectedRow.yesBalance
+    : selectedRow?.decoded.winningSide === 2
+      ? selectedRow.noBalance
+      : 0;
+  const canClaimWinnings = Boolean(selectedRow?.decoded.resolved && selectedWinningBalance > 0);
+  const requestedPairs = Number(pairInput);
+  const canRedeemPair = Boolean(
+    selectedRow && Number.isFinite(requestedPairs) && requestedPairs > 0 &&
+    requestedPairs <= selectedRow.redeemablePairs + 0.000000001
+  );
+
+  const runPositionAction = async (
+    action: 'redeemPair' | 'claimWinnings',
+    simulateOnly: boolean
+  ) => {
     setNotice(null);
-    const pairs = Number(pairInput);
-    if (!Number.isFinite(pairs) || pairs <= 0) {
-      setNotice({ kind: 'err', text: 'Enter a valid pair amount greater than 0.' });
-      return;
-    }
-
     if (paperMode) {
-      const simCu = 18_420;
-      setCuTelemetry({
-        op: 'redeemPair',
-        label: `Paper preview (${fmt(pairs)} pair${pairs === 1 ? '' : 's'})`,
-        units: simCu,
-        ok: true,
-        at: new Date().toLocaleTimeString(),
-        detail: 'Simulated estimate — switch navbar to Burner or Devnet for live RPC CU telemetry.',
-      });
       setNotice({
-        kind: 'ok',
-        text: simulateOnly
-          ? `Paper preview: burning ${fmt(pairs)} YES + ${fmt(pairs)} NO returns ${fmt(pairs)} mUSDC (1:1). Switch to Burner/Devnet for real on-chain execution.`
-          : `Paper preview only — switch mode to Burner or Devnet in the navbar to burn real Devnet YES+NO tokens.`,
+        kind: 'err',
+        text: 'Paper trades are simulated and have no on-chain YES/NO tokens. Switch to Devnet or Burner to redeem wallet holdings.',
       });
       return;
     }
-
     if (!selectedRow) {
-      setNotice({ kind: 'err', text: 'Select a pm-AMM market first.' });
+      setNotice({ kind: 'err', text: 'No pm-AMM market with tokens in this wallet is selected.' });
+      return;
+    }
+    if (action === 'redeemPair' && !canRedeemPair) {
+      setNotice({
+        kind: 'err',
+        text: `Redeem Pair needs equal YES + NO tokens. This wallet can redeem up to ${fmt(selectedRow.redeemablePairs)} pair(s).`,
+      });
+      return;
+    }
+    if (action === 'claimWinnings' && !canClaimWinnings) {
+      setNotice({
+        kind: 'err',
+        text: 'Claim Winnings is available only after resolution and when this wallet holds winning-side tokens.',
+      });
       return;
     }
 
@@ -299,16 +307,23 @@ export function RedeemPairPanel({ onGoToPmAmm }: RedeemPairPanelProps) {
       return;
     }
 
+    const pairs = action === 'redeemPair' ? requestedPairs : 0;
     const amountRaw = Math.floor(pairs * 1_000_000);
-    if (amountRaw <= 0) return;
+    if (action === 'redeemPair' && amountRaw <= 0) return;
 
-    setBusyLabel(simulateOnly ? 'Simulating redeemPair CU…' : 'Executing redeemPair (1:1)…');
+    const actionName = action === 'redeemPair' ? 'Redeem Pair' : 'Claim Winnings';
+    setBusyLabel(simulateOnly ? `Simulating ${actionName}…` : `Executing ${actionName}…`);
     try {
-      const ix = await client.ix.redeemPair({
-        signer,
-        market: selectedRow.publicKey,
-        amount: amountRaw,
-      });
+      const ix = action === 'redeemPair'
+        ? await client.ix.redeemPair({
+            signer,
+            market: selectedRow.publicKey,
+            amount: amountRaw,
+          })
+        : await client.ix.claimWinnings({
+            signer,
+            market: selectedRow.publicKey,
+          });
       const collateralAta = getAssociatedTokenAddressSync(PM_AMM_DEVNET_MUSDC_MINT, signer);
       const tx = new Transaction().add(
         ComputeBudgetProgram.setComputeUnitLimit({ units: CU.DEFAULT }),
@@ -327,17 +342,22 @@ export function RedeemPairPanel({ onGoToPmAmm }: RedeemPairPanelProps) {
       const units = typeof sim.value.unitsConsumed === 'number' ? sim.value.unitsConsumed : null;
       const logs = sim.value.logs ?? [];
       const simOk = !sim.value.err;
+      const winningSideLabel = selectedRow.decoded.winningSide === 1 ? 'YES' : 'NO';
 
       if (units !== null) {
         setCuTelemetry({
-          op: 'redeemPair',
-          label: `redeemPair · ${fmt(pairs)} YES+NO`,
+          op: action,
+          label: action === 'redeemPair'
+            ? `redeemPair · ${fmt(pairs)} YES+NO`
+            : `claimWinnings · ${fmt(selectedWinningBalance)} winning ${winningSideLabel}`,
           units,
           ok: simOk,
           at: new Date().toLocaleTimeString(),
           detail: simOk
-            ? `Passed live RPC simulation on "${selectedRow.decoded.name}".`
-            : `Reverted during simulation (holds ${fmt(selectedRow.yesBalance)} YES / ${fmt(selectedRow.noBalance)} NO).`,
+            ? action === 'redeemPair'
+              ? `Passed live RPC simulation on "${selectedRow.decoded.name}".`
+              : `Passed live RPC simulation. Claim burns this wallet's YES/NO tokens and pays winning-side tokens 1:1.`
+            : `Live RPC simulation rejected on "${selectedRow.decoded.name}".`,
         });
       }
 
@@ -350,12 +370,14 @@ export function RedeemPairPanel({ onGoToPmAmm }: RedeemPairPanelProps) {
             kind: 'err',
             text: mapped
               ? `Simulation rejected: ${mapped.name}${mapped.msg ? ` — ${mapped.msg}` : ''} (${units !== null ? `${units.toLocaleString()} CU` : 'no CU'}).`
-              : `Simulation rejected — wallet holds ${fmt(selectedRow.yesBalance)} YES & ${fmt(selectedRow.noBalance)} NO${units !== null ? ` (${units.toLocaleString()} CU measured)` : ''}.`,
+              : `Simulation rejected for ${actionName.toLowerCase()}${units !== null ? ` (${units.toLocaleString()} CU measured)` : ''}.`,
           });
         } else {
           setNotice({
             kind: 'ok',
-            text: `Simulation passed! Burning ${fmt(pairs)} YES + ${fmt(pairs)} NO → ${fmt(pairs)} mUSDC (1:1)${units !== null ? ` · exact ${units.toLocaleString()} CU consumed` : ''}. Valid even after market expiry.`,
+            text: action === 'redeemPair'
+              ? `Simulation passed: ${fmt(pairs)} YES + ${fmt(pairs)} NO → ${fmt(pairs)} mUSDC (1:1)${units !== null ? ` · ${units.toLocaleString()} CU` : ''}.`
+              : `Simulation passed: claim burns all this wallet's market tokens and pays ${fmt(selectedWinningBalance)} winning ${winningSideLabel} → about ${fmt(selectedWinningBalance)} mUSDC${units !== null ? ` · ${units.toLocaleString()} CU` : ''}.`,
           });
         }
         return;
@@ -363,32 +385,33 @@ export function RedeemPairPanel({ onGoToPmAmm }: RedeemPairPanelProps) {
 
       const sig = await sendSignedTx(tx, signer);
       const cuNote = units !== null ? ` · ${units.toLocaleString()} CU` : '';
+      const ledgerAmount = action === 'redeemPair' ? pairs : selectedWinningBalance;
       appendPmAmmLedger({
-        label: `Redeem Pair · ${fmt(pairs)} YES+NO → ${fmt(pairs)} mUSDC${cuNote}`,
+        label: action === 'redeemPair'
+          ? `Redeem Pair · ${fmt(pairs)} YES+NO → ${fmt(pairs)} mUSDC${cuNote}`
+          : `Claim Winnings · ${fmt(selectedWinningBalance)} ${winningSideLabel} → ~${fmt(selectedWinningBalance)} mUSDC${cuNote}`,
         sig,
         marketName: selectedRow.decoded.name,
         marketPda: selectedRow.publicKey.toBase58(),
         marketId: Number.isFinite(Number(selectedRow.decoded.marketId))
           ? Number(selectedRow.decoded.marketId)
           : undefined,
-        notionalUsd: pairs,
+        notionalUsd: ledgerAmount,
         kind: 'claim',
         simulated: false,
       });
       setNotice({
         kind: 'ok',
-        text: `Redeemed ${fmt(pairs)} complete pair${pairs === 1 ? '' : 's'} → ${fmt(pairs)} mUSDC (1:1)${cuNote}.`,
+        text: action === 'redeemPair'
+          ? `Redeemed ${fmt(pairs)} complete pair${pairs === 1 ? '' : 's'} → ${fmt(pairs)} mUSDC (1:1)${cuNote}.`
+          : `Claim submitted: winning ${winningSideLabel} tokens pay 1 mUSDC each; all YES/NO tokens in this market are burned.${cuNote}.`,
         sig,
       });
 
       void confirmSignatureOutcome(devnetConnection, sig, { timeoutMs: 45_000, pollMs: 800 })
         .then(({ outcome, error }) => {
           if (outcome === 'failed') {
-            setNotice({
-              kind: 'err',
-              text: `On-chain confirm failed: ${error ?? 'rejected'}`,
-              sig,
-            });
+            setNotice({ kind: 'err', text: `On-chain confirm failed: ${error ?? 'rejected'}`, sig });
           } else if (outcome === 'success') {
             void Promise.all([refreshOnChainBalances(), loadMarketsAndBalances()]);
           }
@@ -404,7 +427,7 @@ export function RedeemPairPanel({ onGoToPmAmm }: RedeemPairPanelProps) {
           ? `${mapped.name}${mapped.msg ? ` — ${mapped.msg}` : ''}`
           : err instanceof Error
             ? err.message.slice(0, 220)
-            : 'Redeem pair failed.',
+            : `${actionName} failed.`,
       });
     } finally {
       setBusyLabel(null);
@@ -429,17 +452,12 @@ export function RedeemPairPanel({ onGoToPmAmm }: RedeemPairPanelProps) {
             </span>
             {expiredUnresolvedCount > 0 && (
               <span className="rounded-full border border-amber-400/45 bg-amber-400/15 px-2 py-0.5 font-mono text-[9px] font-bold text-amber-200">
-                {expiredUnresolvedCount} EXPIRED EXIT{expiredUnresolvedCount === 1 ? '' : 'S'} OPEN
+                {expiredUnresolvedCount} EXPIRED MARKET HOLDING{expiredUnresolvedCount === 1 ? '' : 'S'}
               </span>
             )}
           </div>
           <p className="mt-1 max-w-3xl text-xs leading-relaxed text-slate-300">
-            Burn matched <strong className="text-white">YES + NO</strong> outcome tokens directly
-            for <strong className="text-[#14F195]">1:1 mUSDC</strong> collateral via{' '}
-            <code className="text-cyan-200">client.ix.redeemPair</code>. Always valid{' '}
-            <strong className="text-white">pre- and post-expiry</strong> — even on expired,
-            unresolved markets where AMM <code className="text-slate-200">swap</code> reverts with{' '}
-            <code className="text-rose-300">MarketExpired</code>.
+            Showing only markets where this wallet holds outcome tokens. <strong className="text-white">Redeem Pair</strong> burns equal YES + NO for <strong className="text-[#14F195]">1:1 mUSDC</strong>, before or after expiry. After a market resolves, <strong className="text-fuchsia-200">Claim Winnings</strong> burns both sides and pays each winning token 1 mUSDC; losing tokens receive no payout.
           </p>
         </div>
 
@@ -472,7 +490,7 @@ export function RedeemPairPanel({ onGoToPmAmm }: RedeemPairPanelProps) {
               htmlFor="redeem-market-select"
               className="block font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400"
             >
-              Select On-Chain Market ({rows.length} loaded · {fmt(totalRedeemable)} total pairs)
+              Wallet Markets ({rows.length} held · {fmt(totalRedeemable)} redeemable pairs)
             </label>
             <select
               id="redeem-market-select"
@@ -489,19 +507,25 @@ export function RedeemPairPanel({ onGoToPmAmm }: RedeemPairPanelProps) {
             >
               {rows.length === 0 ? (
                 <option value="">
-                  {loading ? 'Loading Devnet pm-AMM markets…' : 'No pm-AMM markets loaded'}
+                  {loading
+                    ? 'Scanning this wallet’s pm-AMM positions…'
+                    : paperMode
+                      ? 'Paper positions are simulated — switch to Devnet or Burner for on-chain tokens'
+                      : !activeOnChainPubkey
+                        ? 'Connect a Devnet wallet or switch to Burner to scan holdings'
+                        : 'No pm-AMM YES/NO tokens found in this wallet'}
                 </option>
               ) : (
                 rows.map((r) => {
+                  const winnerBalance = r.decoded.winningSide === 1 ? r.yesBalance : r.noBalance;
                   const tag = r.decoded.resolved
-                    ? 'RESOLVED'
+                    ? winnerBalance > 0 ? 'CLAIM WINNINGS' : 'RESOLVED · NO WIN'
                     : r.decoded.isExpired
-                      ? 'EXPIRED · EXIT OPEN'
+                      ? 'EXPIRED · UNRESOLVED'
                       : 'ACTIVE';
                   return (
                     <option key={r.publicKey.toBase58()} value={r.publicKey.toBase58()}>
-                      [{tag}] {r.decoded.name} — {fmt(r.redeemablePairs)} pairs (TVL $
-                      {r.decoded.poolValueUsdc.toFixed(0)})
+                      [{tag}] {r.decoded.name} — YES {fmt(r.yesBalance)} / NO {fmt(r.noBalance)} · {fmt(r.redeemablePairs)} pairs
                     </option>
                   );
                 })
@@ -542,6 +566,18 @@ export function RedeemPairPanel({ onGoToPmAmm }: RedeemPairPanelProps) {
             </div>
           )}
 
+          {selectedRow && (
+            <p className="rounded-lg border border-white/10 bg-black/25 px-3 py-2 text-[10px] leading-relaxed text-slate-300">
+              {selectedRow.decoded.resolved
+                ? canClaimWinnings
+                  ? `Resolved: claim burns this wallet’s YES + NO tokens and pays ${fmt(selectedWinningBalance)} ${selectedRow.decoded.winningSide === 1 ? 'YES' : 'NO'} winning tokens at 1 mUSDC each. Losing tokens pay 0.`
+                  : 'Resolved, but this wallet has no winning-side tokens to claim. Losing tokens have no payout.'
+                : selectedRow.decoded.isExpired
+                  ? 'Expired but unresolved: normal AMM swaps are closed. Matched YES + NO pairs can still be redeemed 1:1.'
+                  : 'Active market: only matched YES + NO pairs can be redeemed. A one-sided holding is not a complete redeem pair.'}
+            </p>
+          )}
+
           {loadError && (
             <p className="rounded-lg border border-rose-400/35 bg-rose-500/10 px-3 py-2 font-mono text-[10px] text-rose-200">
               {loadError}
@@ -554,44 +590,67 @@ export function RedeemPairPanel({ onGoToPmAmm }: RedeemPairPanelProps) {
           <div>
             <div className="flex items-center justify-between font-mono text-[10px]">
               <span className="font-bold uppercase tracking-wider text-slate-300">
-                Pairs to Burn (1:1 mUSDC)
+                {selectedRow?.decoded.resolved ? 'Resolved Market Actions' : 'Pairs to Burn (1:1 mUSDC)'}
               </span>
               {selectedRow?.decoded.isExpired && !selectedRow.decoded.resolved && (
-                <span className="font-bold text-amber-300">Swap locked · Redeem OK ✓</span>
+                <span className="font-bold text-amber-300">Swap locked · Redeem Pair still open</span>
               )}
             </div>
-            <div className="mt-2 flex gap-2">
+            <div className="mt-2 flex flex-wrap gap-2">
               <input
                 type="number"
-                min="0.01"
-                step="0.5"
+                min="0.000001"
+                step="0.1"
+                max={selectedRow?.redeemablePairs}
                 value={pairInput}
                 onChange={(e) => setPairInput(e.target.value)}
+                disabled={paperMode || !selectedRow || selectedRow.redeemablePairs <= 0}
                 aria-label="Pair amount to redeem for mUSDC"
-                className="w-28 rounded-xl border border-white/15 bg-[#080B14] px-3 py-2 font-mono text-xs text-white outline-none focus:border-[#00F0FF]/60"
+                className="w-28 rounded-xl border border-white/15 bg-[#080B14] px-3 py-2 font-mono text-xs text-white outline-none focus:border-[#00F0FF]/60 disabled:opacity-50"
               />
               <button
                 type="button"
-                disabled={Boolean(busyLabel)}
-                onClick={() => void runRedeemPair(true)}
-                title="Run simulateTransaction to measure exact Compute Units (CU)"
+                disabled={Boolean(busyLabel) || paperMode || !canRedeemPair}
+                onClick={() => void runPositionAction('redeemPair', true)}
+                title="Simulate Redeem Pair and measure exact Compute Units"
                 className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-white/[0.06] px-3 py-2 font-mono text-[11px] font-bold text-slate-100 transition hover:border-[#00F0FF]/60 hover:text-[#00F0FF] disabled:opacity-45"
               >
                 <Cpu className="h-3.5 w-3.5" />
-                Sim CU
+                Sim Redeem
               </button>
               <button
                 type="button"
-                disabled={
-                  Boolean(busyLabel) ||
-                  (!paperMode && (!selectedRow || selectedRow.redeemablePairs <= 0))
-                }
-                onClick={() => void runRedeemPair(false)}
-                className="flex-1 rounded-xl bg-gradient-to-r from-[#00F0FF] to-[#14F195] px-3 py-2 font-mono text-[11px] font-extrabold text-[#050810] transition hover:brightness-110 disabled:opacity-40"
+                disabled={Boolean(busyLabel) || paperMode || !canRedeemPair}
+                onClick={() => void runPositionAction('redeemPair', false)}
+                className="rounded-xl bg-gradient-to-r from-[#00F0FF] to-[#14F195] px-3 py-2 font-mono text-[11px] font-extrabold text-[#050810] transition hover:brightness-110 disabled:opacity-40"
               >
-                {busyLabel ? 'Working…' : 'Redeem 1:1'}
+                {busyLabel ? 'Working…' : 'Redeem Pair'}
               </button>
+              {selectedRow?.decoded.resolved && (
+                <>
+                  <button
+                    type="button"
+                    disabled={Boolean(busyLabel) || paperMode || !canClaimWinnings}
+                    onClick={() => void runPositionAction('claimWinnings', true)}
+                    title="Simulate Claim Winnings and measure exact Compute Units"
+                    className="inline-flex items-center gap-1 rounded-xl border border-fuchsia-300/25 bg-fuchsia-300/[0.06] px-3 py-2 font-mono text-[11px] font-bold text-fuchsia-100 transition hover:border-fuchsia-300/60 disabled:opacity-45"
+                  >
+                    <Cpu className="h-3.5 w-3.5" />
+                    Sim Claim
+                  </button>
+                  <button
+                    type="button"
+                    disabled={Boolean(busyLabel) || paperMode || !canClaimWinnings}
+                    onClick={() => void runPositionAction('claimWinnings', false)}
+                    title="Claim winning outcome tokens; the instruction burns all YES and NO tokens held for this market"
+                    className="rounded-xl border border-fuchsia-300/45 bg-fuchsia-300/15 px-3 py-2 font-mono text-[11px] font-extrabold text-fuchsia-100 transition hover:bg-fuchsia-300/25 disabled:opacity-40"
+                  >
+                    {busyLabel ? 'Working…' : 'Claim Winnings'}
+                  </button>
+                </>
+              )}
             </div>
+            {paperMode && <p className="mt-2 text-[10px] leading-relaxed text-amber-200">Paper mode has no on-chain outcome tokens. Switch to Devnet or Burner to use these actions.</p>}
           </div>
 
           {/* Exact Compute Unit (CU) Telemetry Pill */}
@@ -607,10 +666,10 @@ export function RedeemPairPanel({ onGoToPmAmm }: RedeemPairPanelProps) {
                     cuTelemetry.ok ? 'text-[#14F195]' : 'text-amber-300'
                   }`}
                 >
-                  {cuTelemetry.units.toLocaleString()} CU · {cuTelemetry.at}
+                  {cuTelemetry.op} · {cuTelemetry.units.toLocaleString()} CU · {cuTelemetry.at}
                 </span>
               ) : (
-                <span className="text-slate-400">Click &quot;Sim CU&quot; to measure</span>
+                <span className="text-slate-400">Simulate an available action to measure</span>
               )}
             </div>
             {cuTelemetry?.detail && (

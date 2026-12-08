@@ -679,27 +679,69 @@ body.splash-lock {
 }
 .sp-pump-hero-note { color: #a8bdc1; font-size: 10px; line-height: 1.3; }
 @media (max-width: 800px) {
-  .sp-pump-hero { align-items: flex-end; }
-  .sp-hero-art { width: 100%; height: auto; }
+  /* The desktop 4:1 crop is too short for wrapped mobile copy. Let every hero
+     grow to fit its badge, title, description and (for Pump.fun) gate chips. */
+  .sp-pump-hero {
+    height: auto;
+    min-height: 190px;
+    aspect-ratio: auto;
+    align-items: center;
+  }
   .sp-hero-art {
-  position: absolute;
-  top: 0;
-  right: 0;
-  height: 100%;
-  width: auto;
-  max-width: none;
-  pointer-events: none;
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    object-fit: cover;
+    object-position: right center;
+    pointer-events: none;
+  }
+  .sp-pump-hero::before {
+    background: linear-gradient(90deg, rgba(5,8,15,.91), rgba(5,8,15,.78) 70%, rgba(5,8,15,.56));
+  }
+  .sp-pump-hero-content {
+    width: 100%;
+    min-width: 0;
+    padding: 16px;
+    gap: 7px;
+  }
+  .sp-pump-hero-title {
+    font-size: clamp(20px, 6vw, 26px);
+    line-height: 1.14;
+    overflow-wrap: anywhere;
+  }
+  .sp-pump-hero-chip { white-space: normal; }
 }
-.sp-pump-hero::before { background: rgba(5,8,15,.78); }
-  .sp-pump-hero-content { width: 100%; padding: 20px; }
-  .sp-pump-hero-title { font-size: 22px; }
-}
+
+.sp-feature-hero .sp-pump-hero-title { font-size: clamp(22px, 2.2vw, 32px); }
 
 .sp-feature-hero-description {
   color: #d0e1e3;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 800px) {
+  .sp-feature-hero .sp-pump-hero-title { font-size: clamp(20px, 6vw, 28px); }
+  .sp-feature-hero-description { font-size: 14px; line-height: 1.45; }
 }
 
 /* The pm-AMM arena spans the full grid, so its banner must follow it. */
 .sp-hero-full-width { max-width: none; }
+
+/* Mobile mindshare ticker: smooth, pausable loop; honor the OS motion preference. */
+.sp-mindshare-track {
+  display: flex;
+  width: max-content;
+  animation: sp-mindshare-loop 42s linear infinite;
+}
+.sp-mindshare-track.is-paused { animation-play-state: paused; }
+@keyframes sp-mindshare-loop {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-mindshare-track { animation: none; }
+}
