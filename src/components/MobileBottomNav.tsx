@@ -17,6 +17,7 @@ interface MobileBottomNavProps {
   ticketOpen: boolean;
   shieldedMode: boolean;
   onToggleShielded: () => void;
+  ogUnlocked: boolean;
   onOpenTour: () => void;
   onOpenCoffee: () => void;
   onOpenOg: () => void;
@@ -32,7 +33,7 @@ const ITEMS: Array<{ id: MobileNavKey; label: string; Icon: typeof Compass }> = 
 
 export function MobileBottomNav({
   active, onSelect, openPositions, unrealizedPnlUsd, onOpenTicket, ticketOpen,
-  shieldedMode, onToggleShielded, onOpenTour, onOpenCoffee, onOpenOg, onOpenSovereignBlink,
+  shieldedMode, onToggleShielded, ogUnlocked, onOpenTour, onOpenCoffee, onOpenOg, onOpenSovereignBlink,
 }: MobileBottomNavProps) {
   const [moreOpen, setMoreOpen] = useState(false);
   const [safetyOpen, setSafetyOpen] = useState(false);
@@ -94,13 +95,13 @@ export function MobileBottomNav({
             <RefreshCw className={`h-3.5 w-3.5 shrink-0 text-slate-400 ${rpcCheck.state === 'checking' ? 'animate-spin' : ''}`} />
           </button>
           <div className="grid grid-cols-2 gap-2">
-            <button onClick={closeAnd(onToggleShielded)} className="flex min-h-11 items-center gap-2 rounded-xl border border-white/10 bg-white/[.04] px-3 text-left text-xs text-slate-200"><Shield className={`h-4 w-4 ${shieldedMode ? 'text-[#14F195]' : 'text-slate-500'}`} />Shield {shieldedMode ? 'ON' : 'OFF'}</button>
+            <button onClick={closeAnd(onToggleShielded)} aria-label={`Sovereign Shield ${shieldedMode ? 'ON' : 'OFF'}`} className={`flex min-h-11 items-center gap-2 rounded-xl border px-3 text-left text-xs font-semibold ${shieldedMode ? 'border-[#14F195]/40 bg-[#14F195]/[.06] text-[#14F195]' : 'border-white/10 bg-white/[.04] text-slate-500'}`}><Shield className="h-4 w-4" />Shield {shieldedMode ? 'ON' : 'OFF'}</button>
             <button onClick={closeAnd(onOpenTour)} className="flex min-h-11 items-center gap-2 rounded-xl border border-white/10 bg-white/[.04] px-3 text-left text-xs text-slate-200"><Compass className="h-4 w-4 text-[#00F0FF]" />Quick Tour</button>
             <button onClick={closeAnd(onOpenSovereignBlink)} className="flex min-h-11 items-center gap-2 rounded-xl border border-[#00F0FF]/25 bg-[#00F0FF]/[.05] px-3 text-left text-xs font-semibold text-[#8ceaf4]"><Zap className="h-4 w-4" />Sovereign Blink</button>
-            <button onClick={closeAnd(onOpenOg)} className="flex min-h-11 items-center gap-2 rounded-xl border border-white/10 bg-white/[.04] px-3 text-left text-xs text-slate-200"><KeyRound className="h-4 w-4 text-fuchsia-300" />OG Pass</button>
+            <button onClick={closeAnd(onOpenOg)} aria-label={`OG Pass ${ogUnlocked ? 'active' : 'inactive'}`} title={`OG Pass ${ogUnlocked ? 'active' : 'inactive'}`} className={`flex min-h-11 items-center gap-2 rounded-xl border px-3 text-left text-xs font-semibold ${ogUnlocked ? 'border-[#B829EA]/50 bg-[#B829EA]/[.08] text-[#e5a8ff]' : 'border-white/10 bg-white/[.04] text-slate-500'}`}><KeyRound className="h-4 w-4" />OG</button>
             <button onClick={closeAnd(onOpenCoffee)} className="flex min-h-11 items-center gap-2 rounded-xl border border-white/10 bg-white/[.04] px-3 text-left text-xs text-slate-200"><Coffee className="h-4 w-4 text-amber-300" />Coffee</button>
             <Link href="/scanner" onClick={() => setMoreOpen(false)} className="flex min-h-11 items-center gap-2 rounded-xl border border-white/10 bg-white/[.04] px-3 text-xs text-slate-200"><ScanSearch className="h-4 w-4 text-cyan-300" />Scanner</Link>
-            <Link href="/glossary" onClick={() => setMoreOpen(false)} className="flex min-h-11 items-center gap-2 rounded-xl border border-white/10 bg-white/[.04] px-3 text-xs text-slate-200"><BookOpen className="h-4 w-4 text-fuchsia-300" />Glossary</Link>
+            <Link href="/glossary" onClick={() => setMoreOpen(false)} aria-label="Glossary" title="Glossary" className="flex min-h-11 items-center justify-center rounded-xl border border-white/10 bg-white/[.04] px-3 text-xs text-slate-200"><BookOpen className="h-4 w-4 text-fuchsia-300" /></Link>
             <button type="button" onClick={() => setSafetyOpen(true)} className="flex min-h-11 items-center gap-2 rounded-xl border border-amber-400/20 bg-amber-400/[.04] px-3 text-left text-xs font-semibold text-amber-100"><ShieldCheck className="h-4 w-4 shrink-0 text-amber-300" />Safety &amp; Risk</button>
           </div>
           {safetyOpen && <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/70 p-3 backdrop-blur-sm sm:items-center" role="presentation" onClick={() => setSafetyOpen(false)}>

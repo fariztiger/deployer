@@ -30,7 +30,7 @@ export function WalletButton({ onOpenFaucet, alwaysShow = false }: { onOpenFauce
         onClick={onOpenFaucet}
         aria-label={burnerAddr ? `Burner wallet ${burnerAddr}` : 'Burner wallet'}
         title="Isolated local browser Burner keypair — click to fund SOL / mUSDC or generate a new burner"
-        className="inline-flex h-9 max-w-[132px] items-center gap-1.5 rounded-xl border border-amber-400/45 bg-amber-400/10 px-2.5 text-[11px] font-semibold text-amber-200 transition hover:border-amber-400 active:scale-95"
+        className="inline-flex h-9 max-w-[132px] shrink-0 items-center gap-1.5 rounded-xl border border-amber-400/45 bg-amber-400/10 px-2.5 text-[11px] font-semibold text-amber-200 transition hover:border-amber-400 active:scale-95"
       >
         <Flame className="h-3.5 w-3.5 shrink-0 text-amber-400" />
         <span className="truncate font-mono text-[11px]">
@@ -57,7 +57,7 @@ export function WalletButton({ onOpenFaucet, alwaysShow = false }: { onOpenFauce
         type="button"
         onClick={() => setOpen(true)}
         aria-label={effectivePubkey ? `Wallet ${effectivePubkey}` : 'Connect a wallet'}
-        className="inline-flex h-9 max-w-[132px] items-center gap-1.5 rounded-xl border border-[#14F195]/45 bg-gradient-to-br from-[#14F195]/15 to-[#00F0FF]/15 px-2.5 text-[11px] font-semibold text-white transition hover:border-[#14F195] active:scale-95"
+        className="inline-flex h-9 max-w-[132px] shrink-0 items-center gap-1.5 rounded-xl border border-[#14F195]/45 bg-gradient-to-br from-[#14F195]/15 to-[#00F0FF]/15 px-2.5 text-[11px] font-semibold text-white transition hover:border-[#14F195] active:scale-95"
       >
         {effectivePubkey ? (
           <>

@@ -12,6 +12,7 @@ import {
   ArrowDownRight,
   ArrowUpRight,
   Bell,
+  BookOpen,
   ChevronDown,
   ChevronUp,
   Coins,
@@ -3068,6 +3069,7 @@ export function TradingTerminal() {
         ticketOpen={sheetOpen}
         shieldedMode={shieldedMode}
         onToggleShielded={() => setShieldedMode((v) => !v)}
+        ogUnlocked={hasOgAccess(ogStatus)}
         onOpenTour={() => setTourOpen(true)}
         onOpenCoffee={() => setCoffeeOpen(true)}
         onOpenOg={() => setShowOgModal(true)}
@@ -3078,9 +3080,11 @@ export function TradingTerminal() {
       <footer className="mx-auto max-w-[1680px] px-3 pb-28 pt-1 text-center lg:px-6 lg:pb-6">
         <a
           href="/glossary"
-          className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-[11px] font-medium text-slate-400 transition hover:border-[#00F0FF]/40 hover:text-[#00F0FF]"
+          aria-label="Glossary"
+          title="Glossary"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-slate-400 transition hover:border-[#00F0FF]/40 hover:text-[#00F0FF]"
         >
-          New to the jargon? Plain-English glossary →
+          <BookOpen className="h-4 w-4 text-[#B829EA]" />
         </a>
       </footer>
 

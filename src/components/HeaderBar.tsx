@@ -73,16 +73,17 @@ export function HeaderBar({
         <div className="flex items-center justify-between gap-2 py-2 lg:hidden">
           <Link href="/" aria-label="Sovereign Predict home" className="flex min-w-0 shrink items-center gap-2">
             <img src="/images/logo-square.png" alt="" className="h-9 w-9 shrink-0 rounded-lg border border-[#00F0FF]/45 object-cover" />
-            <span className="min-w-0 whitespace-nowrap font-display text-[11px] font-extrabold tracking-[0.035em] text-white min-[380px]:text-xs">SOVEREIGN PREDICT</span>
+            <span className="hidden whitespace-nowrap font-display text-xs font-extrabold tracking-[0.035em] text-white min-[420px]:inline">SOVEREIGN PREDICT</span>
           </Link>
-          <div className="flex min-w-0 items-center gap-1.5">
-            <button type="button" onClick={onOpenAlerts} aria-label={`Smart alerts (${activeAlertsCount} active)`} className="relative inline-flex h-9 min-w-9 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] px-2 text-slate-200">
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button type="button" onClick={onOpenAlerts} aria-label={`Smart alerts (${activeAlertsCount} active)`} className="relative inline-flex h-9 min-w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] px-2 text-slate-200">
               <Bell className="h-4 w-4 text-amber-400" />
               <span className="ml-1 font-mono text-[10px] tabular-nums">{activeAlertsCount}</span>
               {unreadEventsCount > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#14F195] px-1 text-[9px] font-bold text-black">{unreadEventsCount}</span>}
             </button>
-            <button type="button" onClick={onToggleShielded} aria-label={`Sovereign Shield ${shieldedMode ? 'on' : 'off'}`} title={`Sovereign Shield ${shieldedMode ? 'ON' : 'OFF'}`} className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border ${shieldedMode ? 'border-[#14F195]/50 bg-[#14F195]/15 text-[#14F195]' : 'border-white/10 bg-white/[0.04] text-slate-500'}`}>
+            <button type="button" onClick={onToggleShielded} aria-label={`Sovereign Shield ${shieldedMode ? 'ON' : 'OFF'}`} title={`Sovereign Shield ${shieldedMode ? 'ON' : 'OFF'}`} className={`inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border px-2 text-[10px] font-mono font-bold ${shieldedMode ? 'border-[#14F195]/50 bg-[#14F195]/15 text-[#14F195]' : 'border-white/10 bg-white/[0.04] text-slate-500'}`}>
               <Shield className="h-4 w-4" />
+              <span>{shieldedMode ? 'ON' : 'OFF'}</span>
             </button>
             <WalletButton onOpenFaucet={onOpenDeposit} alwaysShow />
           </div>
@@ -136,10 +137,11 @@ export function HeaderBar({
               ))}
               <Link
                 href="/glossary"
-                className="hidden items-center gap-1 h-9 whitespace-nowrap rounded-xl px-3 text-xs font-medium text-slate-300 transition hover:bg-white/5 hover:text-[#00F0FF] xl:inline-flex"
+                aria-label="Glossary"
+                title="Glossary"
+                className="hidden h-9 w-9 items-center justify-center rounded-xl text-slate-300 transition hover:bg-white/5 hover:text-[#00F0FF] xl:inline-flex"
               >
-                <BookOpen className="h-3.5 w-3.5 text-[#B829EA]" />
-                <span>Glossary</span>
+                <BookOpen className="h-4 w-4 text-[#B829EA]" />
               </Link>
             </div>
           </nav>
@@ -196,21 +198,22 @@ export function HeaderBar({
               }`}
             >
               <Shield className="h-3.5 w-3.5" />
-              <span className="hidden xl:inline">Shield {shieldedMode ? 'ON' : 'OFF'}</span>
+              <span>Shield {shieldedMode ? 'ON' : 'OFF'}</span>
             </button>
 
             <button
               type="button"
               onClick={onOpenOgModal}
-              title="Sovereign OG Pass utility"
-              className={`hidden h-9 items-center gap-1 whitespace-nowrap rounded-xl border px-2.5 text-xs font-semibold transition active:scale-95 md:inline-flex ${
+              title={`Sovereign OG Pass ${ogUnlocked ? 'active' : 'inactive'} · open utility`}
+              aria-label={`OG Pass ${ogUnlocked ? 'active' : 'inactive'}`}
+              className={`hidden h-9 items-center gap-1 whitespace-nowrap rounded-xl border px-2 text-xs font-semibold transition active:scale-95 md:inline-flex ${
                 ogUnlocked
                   ? 'border-[#B829EA]/60 bg-[#B829EA]/20 text-[#e5a8ff]'
-                  : 'border-white/10 bg-white/[0.04] text-slate-300 hover:border-[#B829EA]/50'
+                  : 'border-white/10 bg-white/[0.04] text-slate-500 hover:border-white/20'
               }`}
             >
               <KeyRound className="h-3.5 w-3.5" />
-              <span className="hidden 2xl:inline">{ogUnlocked ? 'OG Active' : 'OG Pass'}</span>
+              <span>OG</span>
             </button>
 
             {onOpenTour && (
