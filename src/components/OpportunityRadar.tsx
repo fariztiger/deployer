@@ -69,14 +69,14 @@ export function OpportunityRadar({
             <h2 className="truncate font-mono text-xs font-bold uppercase tracking-wider text-white">
               Best Setups Right Now
             </h2>
-            <p className="truncate text-[10px] text-slate-400">
+            <p className="truncate text-xs text-slate-400">
               One scanner · Attention alpha · Prediction arb · pm-AMM liquidity
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-1.5">
-          <span className="hidden rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono text-[9px] text-slate-300 sm:inline">
+          <span className="hidden rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono text-[11px] text-slate-300 sm:inline">
             Net EV after fees
           </span>
           {onRescan && (
@@ -84,7 +84,7 @@ export function OpportunityRadar({
               type="button"
               onClick={onRescan}
               disabled={loading}
-              className="clay-pill inline-flex items-center gap-1 rounded-lg px-2 py-1 font-mono text-[10px] text-slate-300 hover:text-white disabled:opacity-50"
+              className="clay-pill inline-flex items-center gap-1 rounded-lg px-2 py-1 font-mono text-xs text-slate-300 hover:text-white disabled:opacity-50"
             >
               <RefreshCw className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} />
               Rescan
@@ -103,7 +103,7 @@ export function OpportunityRadar({
           ))}
         </div>
       ) : opportunities.length === 0 ? (
-        <div className="rounded-xl border border-white/10 bg-black/30 p-4 font-mono text-[11px] text-slate-400">
+        <div className="rounded-xl border border-white/10 bg-black/30 p-4 font-mono text-[13px] text-slate-400">
           No setup clears the net-EV bar this second. Hit <strong className="text-slate-200">Rescan</strong> —
           the scanner only shows edges that survive fees and slippage.
         </div>
@@ -122,12 +122,12 @@ export function OpportunityRadar({
                 <div>
                   <div className="mb-1.5 flex items-center justify-between gap-2">
                     <span
-                      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[9px] font-bold ${accent.chip}`}
+                      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[11px] font-bold ${accent.chip}`}
                     >
                       <Icon className="h-2.5 w-2.5" />
                       {opp.eyebrow}
                     </span>
-                    <span className="shrink-0 font-mono text-[9px] text-slate-500">
+                    <span className="shrink-0 font-mono text-[11px] text-slate-500">
                       #{index + 1}
                     </span>
                   </div>
@@ -135,13 +135,13 @@ export function OpportunityRadar({
                   <h3 className="sp-break line-clamp-2 text-[13px] font-bold leading-snug text-white">
                     {opp.title}
                   </h3>
-                  <p className="mt-1 line-clamp-2 text-[10px] leading-relaxed text-slate-400">
+                  <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-400">
                     {opp.subtitle}
                   </p>
                 </div>
 
                 <div className="mt-2.5">
-                  <div className="mb-1.5 flex items-center gap-2 font-mono text-[9px]">
+                  <div className="mb-1.5 flex items-center gap-2 font-mono text-[11px]">
                     <span className="inline-flex items-center gap-1 text-slate-300">
                       <Crosshair className="h-2.5 w-2.5 text-slate-500" />
                       Conviction {Math.round(opp.conviction)}
@@ -152,10 +152,10 @@ export function OpportunityRadar({
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className={`font-mono text-[11px] font-bold ${accent.text}`}>
+                    <span className={`font-mono text-[13px] font-bold ${accent.text}`}>
                       {opp.evLabel}
                     </span>
-                    <span className="inline-flex items-center gap-0.5 font-mono text-[10px] font-bold text-white transition group-hover:gap-1.5">
+                    <span className="inline-flex items-center gap-0.5 font-mono text-xs font-bold text-white transition group-hover:gap-1.5">
                       {opp.actionLabel}
                       <ArrowRight className="h-3 w-3" />
                     </span>
@@ -168,7 +168,7 @@ export function OpportunityRadar({
       )}
 
       {pmAmmHint && (
-        <p className="mt-2 rounded-lg border border-[#B829EA]/25 bg-[#B829EA]/[0.06] px-2.5 py-1.5 font-mono text-[10px] text-[#e5a8ff]">
+        <p className="mt-2 rounded-lg border border-[#B829EA]/25 bg-[#B829EA]/[0.06] px-2.5 py-1.5 font-mono text-xs text-[#e5a8ff]">
           {pmAmmHint}
         </p>
       )}

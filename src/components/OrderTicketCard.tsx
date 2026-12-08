@@ -166,7 +166,7 @@ export function OrderTicketCard({
       {/* Header */}
       <div className="flex items-start justify-between gap-2 border-b border-white/10 pb-3">
         <div className="min-w-0">
-          <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#00F0FF]">
+          <div className="font-mono text-xs font-bold uppercase tracking-wider text-[#00F0FF]">
             {orderMode === 'attention' ? 'Attention Perp ticket' : 'Binary outcome ticket'}
           </div>
           <h2 className="sp-break mt-0.5 text-sm font-bold leading-snug text-white">
@@ -174,7 +174,7 @@ export function OrderTicketCard({
               ? `$${attentionMarket.ticker} · ${attentionMarket.topic}`
               : binaryMarket.question}
           </h2>
-          <p className="mt-1 text-[11px] leading-snug text-slate-400">
+          <p className="mt-1 text-[13px] leading-snug text-slate-400">
             {orderMode === 'attention' ? (
               <>
                 <strong className="text-slate-200">Mindshare score</strong> is the 0–100 attention
@@ -188,7 +188,7 @@ export function OrderTicketCard({
             )}
           </p>
         </div>
-        <div className="flex shrink-0 rounded-lg border border-white/10 bg-black/30 p-0.5 font-mono text-[10px]">
+        <div className="flex shrink-0 rounded-lg border border-white/10 bg-black/30 p-0.5 font-mono text-xs">
           <button
             type="button"
             onClick={() => onChangeOrderMode('attention')}
@@ -220,10 +220,10 @@ export function OrderTicketCard({
           <span className="flex min-w-0 items-center gap-1.5">
             <GitCompareArrows className="h-3.5 w-3.5 shrink-0 text-[#e5a8ff]" />
             <span className="min-w-0">
-              <span className="block truncate font-mono text-[10px] font-bold text-[#e5a8ff]">
+              <span className="block truncate font-mono text-xs font-bold text-[#e5a8ff]">
                 Also tradable as a binary
               </span>
-              <span className="block truncate text-[10px] text-slate-300">
+              <span className="block truncate text-xs text-slate-300">
                 YES {linked.binaryYesPct.toFixed(0)}¢
                 {linked.polyYesPct !== null
                   ? ` · Polymarket ${linked.polyYesPct.toFixed(1)}¢ (${linked.spreadPct !== null && linked.spreadPct >= 0 ? '+' : ''}${linked.spreadPct?.toFixed(1)}¢ spread)`
@@ -231,7 +231,7 @@ export function OrderTicketCard({
               </span>
             </span>
           </span>
-          <span className="shrink-0 rounded-lg bg-white/10 px-2 py-1 font-mono text-[10px] font-bold text-white">
+          <span className="shrink-0 rounded-lg bg-white/10 px-2 py-1 font-mono text-xs font-bold text-white">
             Compare →
           </span>
         </button>
@@ -260,7 +260,7 @@ export function OrderTicketCard({
           />
         </div>
 
-        <div className="grid grid-cols-4 gap-2 font-mono text-[11px]">
+        <div className="grid grid-cols-4 gap-2 font-mono text-[13px]">
           {[25, 100, 250, 500].map((amt) => (
             <button
               key={amt}
@@ -277,7 +277,7 @@ export function OrderTicketCard({
 
         {/* Safe sizing from the risk copilot */}
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
+          <span className="font-mono text-xs uppercase tracking-wider text-slate-400">
             Safe size
           </span>
           {[0.01, 0.02, 0.05].map((pct) => (
@@ -285,14 +285,14 @@ export function OrderTicketCard({
               key={pct}
               type="button"
               onClick={() => onSafeSize(pct)}
-              className="clay-pill rounded-lg px-2 py-1 font-mono text-[10px] font-bold text-[#14F195] hover:border-[#14F195]/60"
+              className="clay-pill rounded-lg px-2 py-1 font-mono text-xs font-bold text-[#14F195] hover:border-[#14F195]/60"
               title={`Size the trade so a stop-out costs ${(pct * 100).toFixed(0)}% of your balance`}
             >
               {(pct * 100).toFixed(0)}% risk
             </button>
           ))}
           {safeSizeLabel && (
-            <span className="font-mono text-[10px] text-slate-400">{safeSizeLabel}</span>
+            <span className="font-mono text-xs text-slate-400">{safeSizeLabel}</span>
           )}
         </div>
       </div>
@@ -300,7 +300,7 @@ export function OrderTicketCard({
       {/* Pre-trade risk guardrail */}
       <div className={`rounded-xl border px-2.5 py-2 ${riskStyle.wrap}`}>
         <div className="flex items-center justify-between gap-2">
-          <span className={`inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider ${riskStyle.text}`}>
+          <span className={`inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider ${riskStyle.text}`}>
             <RiskIcon className="h-3.5 w-3.5" />
             {risk.headline}
           </span>
@@ -309,7 +309,7 @@ export function OrderTicketCard({
               <button
                 type="button"
                 onClick={onApplyGuard}
-                className="rounded-md border border-white/15 bg-white/10 px-1.5 py-0.5 font-mono text-[9px] font-bold text-white hover:border-[#14F195]/60"
+                className="rounded-md border border-white/15 bg-white/10 px-1.5 py-0.5 font-mono text-[11px] font-bold text-white hover:border-[#14F195]/60"
                 title="Arm the stop, enable break-even lock and safe size"
               >
                 Apply guard
@@ -318,7 +318,7 @@ export function OrderTicketCard({
                 <button
                   type="button"
                   onClick={onHedge}
-                  className="rounded-md border border-rose-400/40 bg-rose-500/15 px-1.5 py-0.5 font-mono text-[9px] font-bold text-rose-200 hover:border-rose-300"
+                  className="rounded-md border border-rose-400/40 bg-rose-500/15 px-1.5 py-0.5 font-mono text-[11px] font-bold text-rose-200 hover:border-rose-300"
                   title="Short the narrative at 1x with the stop armed"
                 >
                   Hedge
@@ -329,7 +329,7 @@ export function OrderTicketCard({
         </div>
         <ul className="mt-1 space-y-0.5">
           {risk.reasons.slice(0, 2).map((reason) => (
-            <li key={reason} className="flex gap-1 text-[10px] leading-snug text-slate-300">
+            <li key={reason} className="flex gap-1 text-xs leading-snug text-slate-300">
               <span className="text-slate-500">•</span>
               <span>{reason}</span>
             </li>
@@ -375,7 +375,7 @@ export function OrderTicketCard({
                   key={lev}
                   type="button"
                   onClick={() => onLeverageChange(lev)}
-                  className={`clay-pill rounded-lg px-2.5 py-1 font-mono text-[11px] font-bold ${
+                  className={`clay-pill rounded-lg px-2.5 py-1 font-mono text-[13px] font-bold ${
                     leverage === lev ? 'border-[#00F0FF]/75 text-[#00F0FF]' : 'text-slate-300'
                   }`}
                 >
@@ -407,7 +407,7 @@ export function OrderTicketCard({
       ) : (
         <>
           {/* Settlement engine */}
-          <div className="rounded-lg border border-[#1E293B] bg-[#080B11] px-3 py-2 font-mono text-[10px]">
+          <div className="rounded-lg border border-[#1E293B] bg-[#080B11] px-3 py-2 font-mono text-xs">
             <div className="flex items-center justify-between gap-2">
               <span className="text-slate-400">Settlement engine</span>
               {executionMode === 'paper' ? (
@@ -425,7 +425,7 @@ export function OrderTicketCard({
                 <button
                   type="button"
                   onClick={onOpenArena}
-                  className="shrink-0 rounded border border-emerald-400/40 px-1.5 py-0.5 text-[9px] font-bold text-emerald-300"
+                  className="shrink-0 rounded border border-emerald-400/40 px-1.5 py-0.5 text-[11px] font-bold text-emerald-300"
                 >
                   Open arena
                 </button>
@@ -436,7 +436,7 @@ export function OrderTicketCard({
           {/* On-chain time-decay risk meter */}
           {binaryEngine === 'pm_amm' && decayHours !== null && (
             <div className="rounded-xl border border-white/10 bg-black/30 p-2.5">
-              <div className="mb-1 flex items-center justify-between font-mono text-[10px]">
+              <div className="mb-1 flex items-center justify-between font-mono text-xs">
                 <span className="inline-flex items-center gap-1 text-slate-400">
                   <Clock3 className="h-3 w-3" />
                   Liquidity decay  L_eff ∝ √(T−t)
@@ -452,7 +452,7 @@ export function OrderTicketCard({
                 />
               </div>
               {decayRiskPct > 65 && (
-                <p className="mt-1 text-[10px] text-amber-300">
+                <p className="mt-1 text-xs text-amber-300">
                   Near expiry: pool depth shrinks fast, so quotes move more per trade. Expect higher
                   slippage or provide liquidity for the final fee burst.
                 </p>
@@ -485,7 +485,7 @@ export function OrderTicketCard({
             </button>
           </div>
 
-          <div className="flex justify-between rounded-lg border border-[#1E293B] bg-[#080B11] px-3 py-2 font-mono text-[11px] tabular-nums">
+          <div className="flex justify-between rounded-lg border border-[#1E293B] bg-[#080B11] px-3 py-2 font-mono text-[13px] tabular-nums">
             <span className="text-slate-400">Est. payout shares</span>
             <span className="font-bold text-white">
               {binaryQuote.shares.toFixed(2)} shares @ {(binaryQuote.avgPrice * 100).toFixed(1)}¢
@@ -494,7 +494,7 @@ export function OrderTicketCard({
 
           {/* Binary auto-protection */}
           <div className="rounded-xl border border-white/10 bg-black/30 p-2.5">
-            <label className="flex items-center justify-between gap-2 font-mono text-[10px] text-slate-300">
+            <label className="flex items-center justify-between gap-2 font-mono text-xs text-slate-300">
               <span className="inline-flex items-center gap-1.5">
                 <input
                   type="checkbox"
@@ -507,10 +507,10 @@ export function OrderTicketCard({
                 <Shield className="h-3 w-3 text-[#14F195]" />
                 Auto-protect this binary position
               </span>
-              <span className="text-[9px] text-slate-400">Exit rules</span>
+              <span className="text-[11px] text-slate-400">Exit rules</span>
             </label>
             {binaryGuard.enabled && (
-              <div className="mt-1.5 grid grid-cols-2 gap-1.5 font-mono text-[10px]">
+              <div className="mt-1.5 grid grid-cols-2 gap-1.5 font-mono text-xs">
                 <label className="flex items-center justify-between gap-1 rounded-lg border border-white/10 bg-black/30 px-2 py-1">
                   <span className="text-emerald-300">Take profit +</span>
                   <input
@@ -558,7 +558,7 @@ export function OrderTicketCard({
       )}
 
       {orderMode === 'attention' && executionMode !== 'paper' && (
-        <div className="rounded-xl border border-[#00F0FF]/30 bg-[#00F0FF]/[0.06] px-3 py-2 text-[10px] leading-relaxed text-slate-300">
+        <div className="rounded-xl border border-[#00F0FF]/30 bg-[#00F0FF]/[0.06] px-3 py-2 text-xs leading-relaxed text-slate-300">
           Mindshare Perps are currently off-chain simulations. Switch the navbar to <strong className="text-[#00F0FF]">Paper</strong> to trade this engine; your Devnet/Burner mUSDC stays untouched.
         </div>
       )}
@@ -566,7 +566,7 @@ export function OrderTicketCard({
       <OrderBookDepthBar depth={depth} />
 
       {shieldedMode && (
-        <div className="flex items-center gap-2 rounded-xl border border-[#14F195]/35 bg-[#14F195]/10 px-3 py-2 text-[11px] text-[#14F195]">
+        <div className="flex items-center gap-2 rounded-xl border border-[#14F195]/35 bg-[#14F195]/10 px-3 py-2 text-[13px] text-[#14F195]">
           <Shield className="h-3.5 w-3.5 shrink-0" />
           <span>
             <strong>Sovereign Shield active</strong> · ephemeral execution routing
@@ -580,7 +580,7 @@ export function OrderTicketCard({
         const over = amountUsd > balanceUsd;
         return (
           <div
-            className={`mb-2 flex items-center justify-between gap-2 rounded-xl border px-3 py-2 font-mono text-[11px] ${
+            className={`mb-2 flex items-center justify-between gap-2 rounded-xl border px-3 py-2 font-mono text-[13px] ${
               over
                 ? 'border-rose-400/45 bg-rose-500/10 text-rose-200'
                 : 'border-white/10 bg-black/30 text-slate-300'
@@ -594,7 +594,7 @@ export function OrderTicketCard({
               <strong className="text-[13px] font-extrabold text-white">
                 ${balanceUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </strong>
-              <span className="text-[9px] uppercase tracking-wide text-slate-500">{executionMode === 'paper' ? 'paper USD' : 'mUSDC'}</span>
+              <span className="text-[11px] uppercase tracking-wide text-slate-500">{executionMode === 'paper' ? 'paper USD' : 'mUSDC'}</span>
             </span>
           </div>
         );
@@ -625,13 +625,13 @@ export function OrderTicketCard({
         )}
       </button>
 
-      <p className="flex items-center justify-center gap-1 text-center font-mono text-[9px] text-slate-500">
+      <p className="flex items-center justify-center gap-1 text-center font-mono text-[11px] text-slate-500">
         <Sparkles className="h-2.5 w-2.5" />
         Pre-trade simulation only · Devnet / paper balances · no real funds
       </p>
 
       {orderFeedback && (
-        <div className="rounded-xl border border-[#00F0FF]/30 bg-[#00F0FF]/10 px-3 py-2 font-mono text-[11px] text-cyan-200">
+        <div className="rounded-xl border border-[#00F0FF]/30 bg-[#00F0FF]/10 px-3 py-2 font-mono text-[13px] text-cyan-200">
           {orderFeedback}
         </div>
       )}
@@ -640,7 +640,7 @@ export function OrderTicketCard({
         <button
           type="button"
           onClick={onOpenOgModal}
-          className="inline-flex w-full items-center justify-center gap-1 rounded-lg border border-amber-400/30 bg-amber-400/10 py-1.5 font-mono text-[10px] font-bold text-amber-300"
+          className="inline-flex w-full items-center justify-center gap-1 rounded-lg border border-amber-400/30 bg-amber-400/10 py-1.5 font-mono text-xs font-bold text-amber-300"
         >
           <Zap className="h-3 w-3" /> Unlock shock testing & priority signals
         </button>

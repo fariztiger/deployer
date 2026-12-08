@@ -159,8 +159,9 @@ export async function fetchBalance(
   address: string,
   cluster: ScanCluster,
 ): Promise<number | null> {
-  const lamports = await rpcCall<number>(cluster, 'getBalance', [address]);
-  return lamports === null ? null : lamports / 1e9;
+  const result = await rpcCall<{ value: number }>(cluster, 'getBalance', [address]);
+  const lamports = result?.value;
+  return typeof lamports === 'number' && Number.isFinite(lamports) ? lamports / 1e9 : null;
 }
 
 export interface ParsedAccountInfo {

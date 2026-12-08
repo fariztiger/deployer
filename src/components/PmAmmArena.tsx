@@ -1232,18 +1232,19 @@ export function PmAmmArena({ prefillQuestion, onOpenPortfolio }: PmAmmArenaProps
                   mUsdc: balances.mUsdc,
                 })}
               />
-              <span className="clay-pill rounded-full px-2.5 py-1 font-mono text-[11px] text-[#00F0FF]">
+              <span className="clay-pill rounded-full px-2.5 py-1 font-mono text-[13px] text-[#00F0FF]">
                 Program: GV1FM…N16y
               </span>
             </div>
 
-            <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
               {mode !== 'paper' && <button
                 type="button"
                 disabled={!selectedMarket}
                 onClick={() => setBlinkOpen(true)}
+                data-tour="blink-preview"
                 title="Preview the Solana Blink card for this market"
-                className="clay-pill inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 font-mono text-[11px] font-bold text-slate-200 disabled:opacity-40"
+                className="clay-pill inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 font-mono text-[13px] font-bold text-slate-200 disabled:opacity-40"
               >
                 <Zap className="h-3.5 w-3.5 text-[#B829EA]" />
                 Blink preview
@@ -1251,7 +1252,7 @@ export function PmAmmArena({ prefillQuestion, onOpenPortfolio }: PmAmmArenaProps
               <button
                 type="button"
                 onClick={() => setCreateOpen(true)}
-                className="clay-bet inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-gradient-to-r from-[#14F195] to-[#00F0FF] px-4 py-2 text-xs font-bold text-[#070512]"
+                className="clay-bet inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-gradient-to-r from-[#14F195] to-[#00F0FF] px-4 py-2 text-sm font-bold text-[#070512]"
               >
                 <Plus className="h-3.5 w-3.5" />
                 {mode === 'paper' ? 'Simulate Market' : 'Create Market'}
@@ -1261,7 +1262,7 @@ export function PmAmmArena({ prefillQuestion, onOpenPortfolio }: PmAmmArenaProps
                 onClick={() => void runSwapSmokeTest()}
                 disabled={Boolean(txPending) || !selectedMarket}
                 title="Dry-run a 1 mUSDC swap in the cluster simulator — spends nothing"
-                className="clay-pill inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 font-mono text-[11px] font-bold text-[#14F195] disabled:opacity-40"
+                className="clay-pill inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 font-mono text-[13px] font-bold text-[#14F195] disabled:opacity-40"
               >
                 <ShieldAlert className="h-3.5 w-3.5" />
                 Test swap
@@ -1270,7 +1271,7 @@ export function PmAmmArena({ prefillQuestion, onOpenPortfolio }: PmAmmArenaProps
                 type="button"
                 onClick={() => void refreshMarkets(true)}
                 disabled={loadingMarkets}
-                className="clay-pill inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 font-mono text-xs text-slate-200"
+                className="clay-pill inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 font-mono text-[13px] text-slate-200"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${loadingMarkets ? 'animate-spin' : ''}`} />
                 Sync Chain
@@ -1282,7 +1283,7 @@ export function PmAmmArena({ prefillQuestion, onOpenPortfolio }: PmAmmArenaProps
             <h3 className="text-lg font-bold text-white sm:text-xl">
               On-Chain Solana Binary Pools &amp; LP Liquidity
             </h3>
-            <p className="mt-1 text-xs leading-relaxed text-slate-300">
+            <p className="mt-1 text-sm leading-relaxed text-slate-300">
               {mode === 'paper'
                 ? 'Paper mode simulates the pm-AMM flow off-chain. No wallet is read and no Devnet transaction is sent.'
                 : <>Trade or launch permissionless binary prediction pools directly on Solana Devnet via <code className="font-mono text-[#00F0FF]">@pm-amm/sdk</code>. Liquidity scales with time to expiry so LPs earn swap fees while creators receive <strong>50% of the 2% fee</strong>.</>}
@@ -1293,27 +1294,27 @@ export function PmAmmArena({ prefillQuestion, onOpenPortfolio }: PmAmmArenaProps
         {/* Traction KPI Bar */}
         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="rounded-xl border border-white/10 bg-black/30 p-3">
-            <span className="font-mono text-[10px] uppercase tracking-wider text-slate-400">On-Chain Markets</span>
+            <span className="font-mono text-xs uppercase tracking-wider text-slate-400">On-Chain Markets</span>
             <p className="mt-0.5 font-mono text-lg font-bold text-white">{markets.length}</p>
           </div>
           <div className="rounded-xl border border-white/10 bg-black/30 p-3">
-            <span className="font-mono text-[10px] uppercase tracking-wider text-slate-400">Indexed Pool TVL</span>
+            <span className="font-mono text-xs uppercase tracking-wider text-slate-400">Indexed Pool TVL</span>
             <p className="mt-0.5 font-mono text-lg font-bold text-[#14F195]">${totalTvlUsdc.toFixed(2)} mUSDC</p>
           </div>
           {mode !== 'paper' && <div className="rounded-xl border border-white/10 bg-black/30 p-3">
-            <span className="font-mono text-[10px] uppercase tracking-wider text-slate-400">Active wallet · mUSDC / SOL</span>
+            <span className="font-mono text-xs uppercase tracking-wider text-slate-400">Active wallet · mUSDC / SOL</span>
             <p className="mt-0.5 font-mono text-sm font-bold text-[#00F0FF]">
               {balances.mUsdc.toFixed(2)} · {balances.sol.toFixed(3)} SOL
             </p>
           </div>}
           {mode !== 'paper' && <div className="rounded-xl border border-white/10 bg-black/30 p-3">
-            <span className="font-mono text-[10px] uppercase tracking-wider text-slate-400">Session On-Chain Txs</span>
+            <span className="font-mono text-xs uppercase tracking-wider text-slate-400">Session On-Chain Txs</span>
             <p className="mt-0.5 font-mono text-lg font-bold text-[#B829EA]">{receipts.filter((r) => !r.simulated).length}</p>
           </div>}
         </div>
         {mode !== 'paper' && <div className="mt-3 rounded-xl border border-[#B829EA]/30 bg-[#B829EA]/[0.06] p-3">
-          <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#e5a8ff]">On-Chain Traction &amp; Why $PREDICT pm-AMM</div>
-          <p className="mt-1 text-[10.5px] leading-relaxed text-slate-300">
+          <div className="font-mono text-xs font-bold uppercase tracking-wider text-[#e5a8ff]">On-Chain Traction &amp; Why $PREDICT pm-AMM</div>
+          <p className="mt-1 text-sm leading-relaxed text-slate-300">
             Live Devnet: <strong className="text-white">{markets.length} pools</strong> · <strong className="text-white">${totalTvlUsdc.toFixed(2)} indexed TVL</strong>
             {poolEconomics ? <> · selected-pool modeled fee yield <strong className="text-[#14F195]">${poolEconomics.feeYieldDailyUsd.toFixed(2)}/day</strong> vs modeled LVR <strong className="text-amber-200">${poolEconomics.lvrDailyUsd.toFixed(2)}/day</strong></> : null}.
             {' '}pm-AMM uses uniform LVR pricing, effective liquidity decay <code className="text-[#00F0FF]">L_eff = L_0√(T−t)</code>, 0% YES↔NO flip fee, and a 50% creator fee split. Daily yield figures are estimates, not realized fees.

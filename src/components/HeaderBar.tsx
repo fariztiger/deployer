@@ -54,9 +54,7 @@ export function HeaderBar({
 
   const tabs: Array<{ id: HeaderTab; label: string; short: string }> = [
     { id: 'screener', label: 'Discover', short: 'Discover' },
-    { id: 'binary', label: 'Markets', short: 'Markets' },
-    { id: 'perps', label: 'Perps', short: 'Perps' },
-    { id: 'pmamm', label: 'pm-AMM', short: 'pm-AMM' },
+    { id: 'pmamm', label: '$PREDICT', short: '$PREDICT' },
     { id: 'portfolio', label: 'Portfolio', short: 'Portfolio' },
   ];
 
@@ -70,11 +68,11 @@ export function HeaderBar({
 
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-[#07070D]/90 backdrop-blur-xl">
-      <div className="mx-auto max-w-[1440px] px-3 sm:px-6">
-        <div className="flex min-h-[56px] flex-wrap items-center justify-between gap-x-2 gap-y-1 py-1.5 sm:h-[60px] sm:flex-nowrap sm:py-0">
+      <div className="mx-auto max-w-[1680px] px-3 sm:px-6">
+        <div className="flex min-h-[56px] flex-wrap items-center justify-between gap-x-2 gap-y-1 py-1.5 lg:min-h-[64px] xl:flex-nowrap lg:py-1">
           {/* Brand */}
           <Link href="/" className="group order-1 flex shrink-0 items-center gap-2">
-            <div className="relative h-8 w-8 overflow-hidden rounded-xl border border-[#00F0FF]/45 bg-[#0D0B1A] shadow-[0_0_20px_rgba(0,240,255,0.2)] transition-transform group-hover:scale-105">
+            <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-xl border border-[#00F0FF]/45 bg-[#0D0B1A] shadow-[0_0_20px_rgba(0,240,255,0.2)] transition-transform group-hover:scale-105">
               <img
                 src="/images/logo-square.png"
                 alt="Sovereign Predict"
@@ -93,16 +91,16 @@ export function HeaderBar({
             aria-label="Sections"
             className="no-scrollbar order-3 hidden shrink-0 overflow-x-auto px-1 lg:order-2 lg:flex lg:w-auto lg:overflow-visible lg:px-0"
           >
-            <div className="flex items-center gap-0.5">
+            <div className="flex items-center gap-1">
               {tabs.map((tab) => (
                 <button
                   key={tab.id}
                   type="button"
                   data-tour={`nav-${tab.id}`}
                   onClick={() => onSelectTab(tab.id)}
-                  aria-current={activeTab === tab.id ? 'page' : undefined}
-                  className={`whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition active:scale-95 sm:text-xs ${
-                    activeTab === tab.id
+                  aria-current={(activeTab === tab.id || (tab.id === 'screener' && (activeTab === 'binary' || activeTab === 'perps'))) ? 'page' : undefined}
+                  className={`whitespace-nowrap inline-flex h-9 items-center justify-center rounded-xl px-3 text-sm font-semibold transition active:scale-95 ${
+                    (activeTab === tab.id || (tab.id === 'screener' && (activeTab === 'binary' || activeTab === 'perps')))
                       ? 'border border-[#00F0FF]/45 bg-[#00F0FF]/15 text-[#00F0FF]'
                       : 'border border-transparent text-slate-300 hover:bg-white/5 hover:text-white'
                   }`}
@@ -112,7 +110,7 @@ export function HeaderBar({
               ))}
               <Link
                 href="/glossary"
-                className="hidden items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-white/5 hover:text-[#00F0FF] xl:inline-flex"
+                className="hidden items-center gap-1 h-9 whitespace-nowrap rounded-xl px-3 text-xs font-medium text-slate-300 transition hover:bg-white/5 hover:text-[#00F0FF] xl:inline-flex"
               >
                 <BookOpen className="h-3.5 w-3.5 text-[#B829EA]" />
                 <span>Glossary</span>
@@ -121,7 +119,7 @@ export function HeaderBar({
           </nav>
 
           {/* Controls */}
-          <div className="order-2 flex shrink-0 items-center gap-1 sm:order-3 sm:gap-1.5">
+          <div className="no-scrollbar order-2 flex min-w-0 max-w-full items-center gap-1 overflow-x-auto sm:order-3 sm:gap-1.5">
             <button
               type="button"
               onClick={onOpenAlerts}

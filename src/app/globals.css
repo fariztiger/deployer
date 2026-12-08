@@ -618,3 +618,88 @@ html.splash-seen #splash {
 body.splash-lock {
   overflow: hidden;
 }
+
+/* Pump.fun: 4:1 target on wide screens; content can grow when space is tight. */
+.sp-pump-hero {
+  position: relative;
+  width: 100%;
+  max-width: 1083px;
+  aspect-ratio: 1083 / 271;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  background-color: #05080f;
+}
+.sp-hero-art {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 100%;
+  width: auto;
+  max-width: none;
+  pointer-events: none;
+}
+.sp-pump-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(5,8,15,.90) 0%, rgba(5,8,15,.70) 52%, transparent 78%);
+  pointer-events: none;
+  z-index: 1;
+}
+.sp-pump-hero-content {
+  position: relative;
+  z-index: 2;
+  width: 60%;
+  padding: 20px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sp-pump-hero-tag, .sp-pump-hero-label {
+  color: #22e6d0;
+  font: 700 11px/1.3 ui-monospace, monospace;
+  letter-spacing: .05em;
+}
+.sp-pump-hero-title { font-size: 26px; line-height: 1.15; font-weight: 700; color: white; }
+.sp-pump-hero-subtitle { font-size: 14px; line-height: 1.3; color: #34f5a0; }
+.sp-pump-hero-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.sp-pump-hero-label { margin-right: 4px; }
+.sp-pump-hero-chip {
+  padding: 3px 8px;
+  border: 1px solid #22e6d033;
+  border-radius: 9999px;
+  background: #22e6d012;
+  color: #22e6d0;
+  font-size: 11px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.sp-pump-hero-note { color: #a8bdc1; font-size: 10px; line-height: 1.3; }
+@media (max-width: 800px) {
+  .sp-pump-hero { align-items: flex-end; }
+  .sp-hero-art { width: 100%; height: auto; }
+  .sp-hero-art {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 100%;
+  width: auto;
+  max-width: none;
+  pointer-events: none;
+}
+.sp-pump-hero::before { background: rgba(5,8,15,.78); }
+  .sp-pump-hero-content { width: 100%; padding: 20px; }
+  .sp-pump-hero-title { font-size: 22px; }
+}
+
+.sp-feature-hero-description {
+  color: #d0e1e3;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* The pm-AMM arena spans the full grid, so its banner must follow it. */
+.sp-hero-full-width { max-width: none; }
