@@ -15,12 +15,12 @@ const short = (value: string) => `${value.slice(0, 4)}…${value.slice(-4)}`;
  * - `burner`: shows active isolated local Burner address -> opens Deposit/Faucet modal (`onOpenFaucet`).
  * - `paper`: hidden (Paper mode needs no wallet, and balance button already sits next to ModeSwitcher).
  */
-export function WalletButton({ onOpenFaucet }: { onOpenFaucet?: () => void }) {
+export function WalletButton({ onOpenFaucet, alwaysShow = false }: { onOpenFaucet?: () => void; alwaysShow?: boolean }) {
   const { connected, connecting, publicKey, wallet } = useWallet();
   const { mode, burnerKeypair, judgeUnlocked, judgeKeypair } = useExecutionMode();
   const [open, setOpen] = useState(false);
 
-  if (mode === 'paper') return null;
+  if (mode === 'paper' && !alwaysShow) return null;
 
   if (mode === 'burner') {
     const burnerAddr = burnerKeypair?.publicKey.toBase58() ?? '';

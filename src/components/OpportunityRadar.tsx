@@ -117,7 +117,7 @@ export function OpportunityRadar({
                 key={opp.id}
                 type="button"
                 onClick={() => onSelect(opp)}
-                className={`group flex w-[86%] cursor-pointer flex-col justify-between rounded-xl border bg-black/30 p-3 text-left transition active:scale-[0.99] sm:w-auto ${accent.border} ${accent.glow}`}
+                className={`group flex w-full min-w-0 cursor-pointer flex-col justify-between rounded-xl border bg-black/30 p-3 text-left transition active:scale-[0.99] ${accent.border} ${accent.glow}`}
               >
                 <div>
                   <div className="mb-1.5 flex items-center justify-between gap-2">

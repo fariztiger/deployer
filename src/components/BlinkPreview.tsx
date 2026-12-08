@@ -63,9 +63,11 @@ function errorText(payload: ActionPayload | null): string | null {
 export function BlinkPreview({
   market,
   cluster,
+  embedded = false,
 }: {
   market: string | null;
   cluster: 'devnet' | 'mainnet-beta';
+  embedded?: boolean;
 }) {
   const { publicKey, connected, connect, wallets, select, signTransaction } = useWallet();
   const { setVisible } = useWalletModal();
@@ -203,23 +205,19 @@ export function BlinkPreview({
   return (
     <main
       style={{
-        minHeight: '100vh',
-        background: 'var(--sp-bg)',
+        minHeight: embedded ? undefined : '100vh',
+        background: embedded ? 'transparent' : 'var(--sp-bg)',
         color: '#f8fafc',
         fontFamily: 'var(--sp-font-ui)',
-        padding: '40px 20px 80px',
+        padding: embedded ? 0 : '40px 20px 80px',
       }}
     >
-      <div style={{ maxWidth: 760, margin: '0 auto' }}>
-        <a href="/" style={{ color: 'var(--sp-accent)', fontSize: 13, textDecoration: 'none', opacity: 0.85 }}>
-          ← Back to terminal
-        </a>
-
-        <h1 style={{ fontSize: 26, fontWeight: 700, margin: '18px 0 6px' }}>Blink</h1>
-        <p style={{ color: '#94a3b8', fontSize: 14, margin: '0 0 22px', lineHeight: 1.6 }}>
-          A working Blink: pick a size, sign in your wallet, trade. This is the same
-          GET-then-POST flow a Blink client runs.
-        </p>
+      <div style={{ maxWidth: embedded ? 'none' : 760, margin: '0 auto' }}>
+        {!embedded && <>
+          <a href="/" style={{ color: 'var(--sp-accent)', fontSize: 13, textDecoration: 'none', opacity: 0.85 }}>← Back to terminal</a>
+          <h1 style={{ fontSize: 26, fontWeight: 700, margin: '18px 0 6px' }}>Blink</h1>
+          <p style={{ color: '#94a3b8', fontSize: 14, margin: '0 0 22px', lineHeight: 1.6 }}>A working Blink: pick a size, sign in your wallet, trade. This is the same GET-then-POST flow a Blink client runs.</p>
+        </>}
 
         {/* ------------------------------------------------------- wallet status */}
         <div
@@ -431,6 +429,7 @@ export function BlinkPreview({
           ) : null}
         </section>
 
+        {!embedded && <>
         {/* ------------------------------------------------------- shareable links */}
         <h2 style={{ fontSize: 14, fontWeight: 700, margin: '30px 0 10px', color: '#94a3b8' }}>Shareable links</h2>
         <div style={{ display: 'grid', gap: 10 }}>
@@ -474,6 +473,7 @@ export function BlinkPreview({
           built by this deployment&apos;s action endpoint and signed in your own wallet — nothing is
           signed or sent on your behalf.
         </p>
+        </>}
       </div>
     </main>
   );

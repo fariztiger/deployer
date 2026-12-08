@@ -11,6 +11,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import type { ScanTransaction } from '@/lib/scanner/rpc';
+import type { TransactionSummary } from '@/lib/scanner/transactionSummary';
 import { solDeltas, tokenDeltas } from '@/lib/scanner/rpc';
 import { CopyValue } from './CopyValue';
 import { EmptyState, InfoRow, ScanCard } from './ScannerShell';
@@ -181,10 +182,24 @@ export function TxView({
   signature,
   tx,
   cluster,
+  summary,
+  marketContext,
 }: {
   signature: string;
   tx: ScanTransaction | null;
   cluster: string;
+  summary?: TransactionSummary | null;
+  marketContext?: {
+    name: string;
+    publicKey: string;
+    yesMint: string;
+    noMint: string;
+    yesPrice: number;
+    noPrice: number;
+    yesSupply: string;
+    noSupply: string;
+    unit: string;
+  } | null;
 }) {
   if (!tx) {
     return (
@@ -200,12 +215,14 @@ export function TxView({
   const sol = solDeltas(tx);
   const tokens = tokenDeltas(tx);
   const feeSol = (tx.meta?.fee ?? 0) / 1e9;
+  const txSummary = summary ?? { title: 'Solana transaction', description: 'Transaction instructions and verified balance changes are shown below.', kind: 'Solana', marketPda: null, yesMint: null, noMint: null, marketName: null };
+  const signerTokenDelta = (mint: string) => tokens.filter((row) => row.mint === mint && row.owner === signer).reduce((sum, row) => sum + row.delta, 0);
 
   return (
     <div className="space-y-3">
       {/* ---------- summary hero ---------- */}
       <ScanCard
-        title="Transaction"
+        title={txSummary.title}
         icon={<Activity className="h-3.5 w-3.5 text-[#00F0FF]" />}
         right={
           <span
@@ -224,6 +241,13 @@ export function TxView({
           </span>
         }
       >
+        <div className="mb-3 rounded-xl border border-[#00F0FF]/15 bg-[#00F0FF]/[.035] px-3 py-2.5">
+          <div className="mb-1 flex items-center gap-2">
+            <span className="rounded-full border border-[#00F0FF]/20 bg-[#00F0FF]/[.06] px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-[#8ceaf4]">{txSummary.kind}</span>
+            <span className="font-mono text-[10px] text-slate-500">What happened</span>
+          </div>
+          <p className="text-xs leading-relaxed text-slate-200">{txSummary.description}</p>
+        </div>
         <InfoRow label="Signature">
           <CopyValue value={signature} />
         </InfoRow>
@@ -271,6 +295,24 @@ export function TxView({
         )}
       </ScanCard>
 
+      {txSummary.kind === 'pm-AMM' && txSummary.marketPda && (
+        <ScanCard title="Market context" icon={<Coins className="h-3.5 w-3.5 text-[#B829EA]" />}>
+          <InfoRow label="Market question">
+            <span className="break-words text-sm font-semibold leading-relaxed text-white">{marketContext?.name ?? txSummary.marketName ?? `Market ${shortKey(txSummary.marketPda)}`}</span>
+          </InfoRow>
+          <InfoRow label="Market PDA">
+            <Link href={`/scanner/account/${txSummary.marketPda}?cluster=${cluster}`} className="break-all font-mono text-[11px] text-[#00F0FF] hover:underline">{txSummary.marketPda}</Link>
+          </InfoRow>
+          {marketContext ? <>
+            <InfoRow label="Current odds"><span className="font-mono text-xs"><strong className="text-[#14F195]">YES {(marketContext.yesPrice * 100).toFixed(1)}¢</strong><span className="mx-2 text-slate-600">/</span><strong className="text-rose-300">NO {(marketContext.noPrice * 100).toFixed(1)}¢</strong></span></InfoRow>
+            <InfoRow label="Current YES supply"><span className="font-mono text-xs text-[#14F195]">{Number(marketContext.yesSupply).toLocaleString('en-US', { maximumFractionDigits: 4 })} YES</span></InfoRow>
+            <InfoRow label="Current NO supply"><span className="font-mono text-xs text-rose-300">{Number(marketContext.noSupply).toLocaleString('en-US', { maximumFractionDigits: 4 })} NO</span></InfoRow>
+            <InfoRow label="Signer YES / NO change"><span className="font-mono text-xs"><strong className={signerTokenDelta(marketContext.yesMint) >= 0 ? 'text-[#14F195]' : 'text-rose-300'}>{signerTokenDelta(marketContext.yesMint) >= 0 ? '+' : ''}{fmtAmount(signerTokenDelta(marketContext.yesMint))} YES</strong><span className="mx-2 text-slate-600">/</span><strong className={signerTokenDelta(marketContext.noMint) >= 0 ? 'text-[#14F195]' : 'text-rose-300'}>{signerTokenDelta(marketContext.noMint) >= 0 ? '+' : ''}{fmtAmount(signerTokenDelta(marketContext.noMint))} NO</strong></span></InfoRow>
+            <p className="mt-2 text-[10px] leading-relaxed text-slate-500">Current supply/odds are read live and may differ from values at the transaction slot. Signer changes are derived from this transaction&apos;s token balance records.</p>
+          </> : <p className="text-xs text-slate-500">Market title and current YES/NO supply could not be loaded from this cluster. Transaction-level token changes remain available below where reported.</p>}
+        </ScanCard>
+      )}
+
       {/* ---------- balance changes ---------- */}
       {(sol.length > 0 || tokens.length > 0) && (
         <ScanCard title="Balance Changes" icon={<Coins className="h-3.5 w-3.5 text-[#14F195]" />}>
@@ -302,6 +344,7 @@ export function TxView({
                 className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/[0.07] bg-black/25 px-2.5 py-1.5"
               >
                 <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+                  {row.mint === marketContext?.yesMint || row.mint === marketContext?.noMint ? <span className={`rounded px-1.5 py-0.5 font-mono text-[9px] font-bold ${row.mint === marketContext.yesMint ? 'bg-[#14F195]/10 text-[#14F195]' : 'bg-rose-400/10 text-rose-300'}`}>{row.mint === marketContext.yesMint ? 'YES' : 'NO'}</span> : null}
                   <Link
                     href={`/scanner/token/${row.mint}?cluster=${cluster}`}
                     className="font-mono text-[11px] text-[#e5a8ff] hover:underline"

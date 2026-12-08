@@ -10,8 +10,10 @@ export function OrderBookDepthBar({ depth }: { depth: OrderBookDepthSnapshot }) 
   const askPct = 100 - bidPct;
 
   return (
-    <div className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5">
+    <div data-tour="order-depth" className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5">
       <button
+        data-tour="depth-toggle"
+        aria-expanded={open}
         type="button"
         onClick={() => setOpen((v) => !v)}
         className="flex w-full items-center justify-between gap-2 text-left"

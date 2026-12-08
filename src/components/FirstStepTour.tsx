@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -74,74 +74,45 @@ const SIMPLE_STEPS: TourStep[] = [
 
 const ADVANCED_STEPS: TourStep[] = [
   {
-    id: 'adv-modes',
-    badge: '1/8 · Execution Isolation',
-    title: 'Strict Paper vs Burner vs Devnet Separation',
-    body: 'Paper runs off-chain simulated margin ($10k virtual). Burner generates an ephemeral Devnet keypair in-browser for zero-extension signing. Devnet connects Phantom/Solflare via Wallet Adapter.',
-    tip: 'Balances in the navbar chip strictly reflect the active mode — never mixed.',
-    selector: '[data-tour="mode-switcher"]',
-    tab: 'screener',
+    id: 'adv-gate-row', badge: '1/8 · Signal detail', title: 'Look Inside a Pump.fun Signal',
+    body: 'Each token row can expand to reveal its screening details. We opened the first available example; after the tour, select any row to inspect its own results.',
+    selector: '[data-tour="gate-row"]', tab: 'screener',
   },
   {
-    id: 'adv-gates',
-    badge: '2/8 · Pump.fun 5 Hard Gates',
-    title: 'Measured vs Modelled Token Screening',
-    body: 'Discover enforces safety gates (mint/freeze authority, liquidity velocity, holder concentration). Live upstream concentration shows a Measured badge instead of a synthetic guess.',
-    selector: '[data-tour="nav-screener"]',
-    tab: 'screener',
+    id: 'adv-gates', badge: '2/8 · Five hard gates', title: 'Read the Gate Results',
+    body: 'Check developer holding, bundlers, top-10 concentration, five-minute buyers and buy/sell volume. PASS, FAIL and insufficient data are different outcomes; some inputs may be estimates, not verified on-chain facts.',
+    selector: '[data-tour="gate-details"], [data-tour="gate-row"]', tab: 'screener',
   },
   {
-    id: 'adv-binary',
-    badge: '3/8 · Binary Odds & Cross-Venue Arb',
-    title: 'LMSR Pricing & Arbitrage Scanner',
-    body: 'Compare implied probability curves against Polymarket spreads. Use the Order Ticket Exit Plan to stress-test take-profit levels and adverse slippage before committing capital.',
-    selector: '[data-tour="feed-binary"]',
-    tab: 'binary',
+    id: 'adv-pillars', badge: '3/8 · Conviction', title: 'Score Is Not a Safety Guarantee',
+    body: 'The five weighted pillars combine curve position, buyer velocity, decentralization, volume health and narrative. On desktop the expanded drawer shows the breakdown; mobile shows the gates and a summary. A high score does not override a failed gate.',
+    selector: '[data-tour="gate-details"], [data-tour="gate-row"]', tab: 'screener',
   },
   {
-    id: 'adv-perps',
-    badge: '4/8 · Attention Velocity Perps',
-    title: '0–100 Mindshare Index (Simulated)',
-    body: 'Trade narrative momentum directly on an index scaled 0 to 100. All simulated engines carry transparent labels so reviewers always know what settles on-chain vs in-browser.',
-    selector: '[data-tour="feed-perps"]',
-    tab: 'perps',
+    id: 'adv-exit', badge: '4/8 · Risk planning', title: 'Choose an Exit Plan',
+    body: 'In the Attention Perp ticket, Safe, Balanced and Aggressive presets set different profit and protection parameters. Review and adjust the plan before trading; the simulation is not a guarantee.',
+    selector: '[data-tour="exit-presets"], [data-tour="exit-toggle"]', tab: 'perps',
   },
   {
-    id: 'adv-pmamm-lvr',
-    badge: '5/8 · @pm-amm/sdk On-Chain Core',
-    title: 'Gaussian LVR Pools & Swap CU Telemetry',
-    body: 'Live Devnet program GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y. Run pre-trade swap simulations for exact Compute Units (CU) consumed before signing, or provide dynamic LP.',
-    selector: '[data-tour="nav-pmamm"]',
-    tab: 'pmamm',
+    id: 'adv-shock', badge: '5/8 · Stress testing', title: 'Test a Shock Before Trading',
+    body: 'Shock Test simulates adverse and favourable index moves against the current position and exit plan. It requires OG Pass; results are modelled scenarios, not predictions or guaranteed execution.',
+    selector: '[data-tour="shock-test"], [data-tour="exit-plan"]', tab: 'perps',
   },
   {
-    id: 'adv-blink',
-    badge: '6/8 · Solana Actions v2.2.1',
-    title: 'Self-Hosted Interactive /blink & HD OG Cards',
-    body: 'Because third-party viewers like dial.to can pause, /blink calls our own /api/actions/pm-amm endpoint, uses a square brand icon and market OG cards, and signs swaps inline.',
-    selector: '[data-tour="blink-preview"]',
-    tab: 'pmamm',
-    linkHref: '/blink?cluster=devnet',
-    linkLabel: 'Try /blink Page ↗',
+    id: 'adv-depth', badge: '6/8 · Liquidity', title: 'Explore Order Depth',
+    body: 'Expand Order Depth to compare estimated bid and ask levels, spread and price impact at different sizes. These are modelled curve or proxy estimates, not a verified live order book.',
+    selector: '[data-tour="order-depth"]', tab: 'perps',
   },
   {
-    id: 'adv-redeem',
-    badge: '7/8 · Ownership Control',
-    title: 'Redeem Pair (YES+NO → 1:1 mUSDC) in Portfolio',
-    body: 'Located inside Portfolio as an ownership exit control: burn equal YES & NO shares directly via @pm-amm/sdk redeemPair with live Sim CU telemetry — always valid even on expired, unresolved markets!',
-    tip: 'Even when swap locks with MarketExpired, complete-set 1:1 exit remains open.',
-    selector: '[data-tour="portfolio-redeem"]',
-    tab: 'portfolio',
+    id: 'adv-sim', badge: '7/8 · Devnet simulation', title: 'Simulate a Swap Before Signing',
+    body: 'In the pm-AMM arena, Test swap simulates a small swap and reports compute units when available. Available outside Paper mode when a market is selected. Simulation does not submit a transaction or guarantee a later swap will succeed.',
+    selector: '[data-tour="test-swap"], [data-tour="nav-pmamm"]', tab: 'pmamm',
   },
   {
-    id: 'adv-scanner-coffee',
-    badge: '8/8 · Sovereign Scan & Support',
-    title: 'In-App Explorer (/scanner) & Founder Coffee',
-    body: 'Every real Devnet receipt opens in our own RPC-backed Sovereign Scanner (/scanner/tx, /account, /token). Enjoying the terminal? Tap the amber Coffee button anytime.',
-    selector: '[data-tour="coffee-btn"]',
-    tab: 'portfolio',
-    linkHref: '/scanner?cluster=devnet',
-    linkLabel: 'Launch Sovereign Scan ↗',
+    id: 'adv-lp', badge: '8/8 · Liquidity risk', title: 'Compare LP Fees With LVR',
+    body: 'For a selected pool, the LP panel estimates fees, loss-versus-rebalance and net expected value. These are modelled estimates, not realised returns; liquidity and quotes change with time.',
+    tip: 'Select a market to see its LP estimates when available.',
+    selector: '[data-tour="lp-economics"], [data-tour="nav-pmamm"]', tab: 'pmamm',
   },
 ];
 
@@ -149,6 +120,7 @@ interface FirstStepTourProps {
   open: boolean;
   onClose: () => void;
   onSelectTab: (tab: HeaderTab) => void;
+  onPrepareStep: (id: string) => void;
 }
 
 interface SpotRect {
@@ -164,7 +136,9 @@ interface SpotRect {
  * The highlighted target sits inside a TRUE transparent cutout hole — 100% bright,
  * sharp, and unblurred while only the surrounding page is dimmed.
  */
-export function FirstStepTour({ open, onClose, onSelectTab }: FirstStepTourProps) {
+export function FirstStepTour({ open, onClose, onSelectTab, onPrepareStep }: FirstStepTourProps) {
+  const callbacks = useRef({ onSelectTab, onPrepareStep });
+  callbacks.current = { onSelectTab, onPrepareStep };
   const maskId = useId().replace(/:/g, '');
   const [track, setTrack] = useState<TourTrack | null>(null);
   const [index, setIndex] = useState(0);
@@ -187,7 +161,10 @@ export function FirstStepTour({ open, onClose, onSelectTab }: FirstStepTourProps
       setSpot(null);
       return;
     }
-    const el = document.querySelector(selector) as HTMLElement | null;
+    const el = selector.split(',').map((part) =>
+      Array.from(document.querySelectorAll<HTMLElement>(part.trim()))
+        .find((node) => node.getClientRects().length > 0)
+    ).find(Boolean) ?? null;
     if (!el) {
       setSpot(null);
       return;
@@ -230,20 +207,30 @@ export function FirstStepTour({ open, onClose, onSelectTab }: FirstStepTourProps
   useEffect(() => {
     if (!open || !current) return;
     if (current.tab) {
-      onSelectTab(current.tab);
+      callbacks.current.onSelectTab(current.tab);
     }
-    const t1 = window.setTimeout(() => measureTarget(current.selector, true), 160);
+    callbacks.current.onPrepareStep(current.id);
+    const t0 = window.setTimeout(() => {
+      const target = current.id === 'adv-exit' || current.id === 'adv-shock'
+        ? '[data-tour="exit-toggle"]' : current.id === 'adv-depth' ? '[data-tour="depth-toggle"]' : null;
+      if (target) {
+        const button = Array.from(document.querySelectorAll<HTMLElement>(target)).find((node) => node.getClientRects().length > 0);
+        if (button?.getAttribute('aria-expanded') === 'false') button.click();
+      }
+    }, 160);
+    const t1 = window.setTimeout(() => measureTarget(current.selector, true), 260);
     const t2 = window.setTimeout(() => measureTarget(current.selector, false), 420);
     const onResize = () => measureTarget(current.selector, false);
     window.addEventListener('resize', onResize);
     window.addEventListener('scroll', onResize, true);
     return () => {
+      window.clearTimeout(t0);
       window.clearTimeout(t1);
       window.clearTimeout(t2);
       window.removeEventListener('resize', onResize);
       window.removeEventListener('scroll', onResize, true);
     };
-  }, [open, current, onSelectTab, measureTarget]);
+  }, [open, current, measureTarget]);
 
   const handleClose = useCallback(() => {
     setTrack(null);
@@ -352,8 +339,7 @@ export function FirstStepTour({ open, onClose, onSelectTab }: FirstStepTourProps
                 Advanced Tour
               </h3>
               <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
-                Deep-dive: 5 Hard Gates, Gaussian LVR, Swap CU telemetry, Portfolio Redeem Pair,
-                self-hosted /blink &amp; /scanner.
+                Deep-dive: signal gates, exit presets, shock testing, order depth, swap simulation and LP risk.
               </p>
             </button>
           </div>
@@ -373,7 +359,7 @@ export function FirstStepTour({ open, onClose, onSelectTab }: FirstStepTourProps
     const spaceBelow = vh - (spot.top + spot.height);
     const placeBelow = spaceBelow >= estimatedCardH + 20 || spot.top < estimatedCardH + 20;
     const rawTop = placeBelow
-      ? Math.min(vh - estimatedCardH - 12, spot.top + spot.height + 16)
+      ? Math.max(12, Math.min(vh - estimatedCardH - 12, spot.top + spot.height + 16))
       : Math.max(12, spot.top - estimatedCardH - 16);
     const rawLeft = Math.max(
       12,
@@ -442,7 +428,7 @@ export function FirstStepTour({ open, onClose, onSelectTab }: FirstStepTourProps
       {/* Floating Tour Card */}
       <div
         style={cardStyle}
-        className="z-[115] rounded-2xl border border-[#00F0FF]/55 bg-[#0A0E1B] p-5 shadow-[0_24px_70px_rgba(0,0,0,0.85)] transition-all duration-300"
+        className="z-[115] max-h-[calc(100dvh-24px)] overflow-y-auto rounded-2xl border border-[#00F0FF]/55 bg-[#0A0E1B] p-5 shadow-[0_24px_70px_rgba(0,0,0,0.85)] transition-all duration-300"
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
