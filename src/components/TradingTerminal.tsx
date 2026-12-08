@@ -151,7 +151,7 @@ const TAB_HERO_META: Record<
       '5 Hard Gates & 5 Pillars score bonding-curve velocity, holder safety, and buyer flow while filtering sniper bundles and rug risks.',
   },
   smart_money: {
-    image: '/images/banners/smartmoney.jpg',
+    image: '/images/banners/smartmoney-wide.webp',
     alt: 'Smart Money Flow, Cabal Cluster Detection & Alpha Wallets',
     badge: 'SMART-MONEY RADAR & CABAL DETECTOR',
     title: 'Separate Organic Whale Flow From Cabal Clusters',
@@ -159,7 +159,7 @@ const TAB_HERO_META: Record<
       'Score 0–100 co-buy clusters (excluding CEX hot wallets) and track verified alpha wallet lag and overlap in real time.',
   },
   binary: {
-    image: '/images/banners/binarymarket.jpg',
+    image: '/images/banners/binarymarket-wide.webp',
     alt: 'Solana Binary Outcome Engine',
     badge: 'BINARY OUTCOME ENGINE',
     title: 'Trade YES / NO Probabilities With Instant LMSR',
@@ -167,7 +167,7 @@ const TAB_HERO_META: Record<
       'Continuous logarithmic pricing across Solana, macro, and protocol milestones with instant settlement and $1.00 winning payouts.',
   },
   pm_amm_arena: {
-    image: '/images/banners/predict-pmamm.jpg',
+    image: '/images/banners/predict-pmamm-wide.webp',
     alt: '$PREDICT pm-AMM Automated Market Maker & Protocol-Owned Liquidity',
     badge: 'ON-CHAIN DEVNET · $PREDICT pm-AMM',
     title: 'Launch & Trade Dynamic Prediction Pools On-Chain',
@@ -175,7 +175,7 @@ const TAB_HERO_META: Record<
       'Permissionless Solana Devnet AMM pools with time-scaled liquidity where LPs earn yield and creators capture 50% of swap fees.',
   },
   poly_arb: {
-    image: '/images/banners/polymarketarb.jpg',
+    image: '/images/banners/polymarketarb-wide.webp',
     alt: 'Polymarket vs Sovereign Cross-Venue Arbitrage Engine',
     badge: 'CROSS-VENUE ARBITRAGE ENGINE',
     title: 'Capture Spreads Between Polymarket & Sovereign',
@@ -183,7 +183,7 @@ const TAB_HERO_META: Record<
       'Scan real-time odds discrepancies between Polymarket CLOB and Sovereign pools and route directly into the execution slip.',
   },
   perps: {
-    image: '/images/attention-banner.png',
+    image: '/images/banners/perps-wide.webp',
     alt: 'Attention Perps 0–100 Mindshare Terminal',
     badge: 'CONTINUOUS 0–100 ATTENTION PERPS',
     title: 'Long or Short Narrative Velocity Before Token Launches',
@@ -1880,35 +1880,59 @@ export function TradingTerminal() {
       <main className="mx-auto grid max-w-[1680px] grid-cols-1 gap-4 px-3 pb-32 pt-3 sm:gap-5 sm:px-6 sm:pt-6 lg:grid-cols-12 lg:pb-8">
         {/* DISCOVERY / MARKETS PANEL */}
         <section
-          className={`space-y-3 sm:space-y-4 ${leftTab === 'pm_amm_arena' ? 'lg:col-span-12' : 'lg:col-span-7'}`}
+          className={`min-w-0 space-y-3 sm:space-y-4 ${leftTab === 'pm_amm_arena' ? 'lg:col-span-12' : 'lg:col-span-7'}`}
         >
           {/* Persistent Per-Tab Hero Banner Strip — 100% aligned with each tab */}
           {(() => {
             const hero = TAB_HERO_META[leftTab];
-            return (
-              <div className="glass-card overflow-hidden rounded-2xl p-2.5">
-                <div className="grid items-center gap-3.5 sm:grid-cols-12">
-                  <div className="hidden overflow-hidden rounded-xl sm:col-span-5 sm:block">
-                    <img
-                      src={hero.image}
-                      alt={hero.alt}
-                      className="h-32 w-full object-cover"
-                    />
-                  </div>
-                  <div className="px-1.5 py-1 sm:col-span-7">
-                    <div className="inline-flex items-center gap-1.5 rounded-full border border-[#14F195]/30 bg-[#14F195]/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#14F195]">
-                      <Activity className="h-3 w-3" />
-                      {hero.badge}
+            if (leftTab === 'pump') {
+              const gateChips = [
+                `Dev ≤ ${specs.maxDevPct}%`,
+                `Bundlers ≤ ${specs.maxBundlePct}%`,
+                `Top-10 ≤ ${specs.maxTop10Pct}%`,
+                `≥ ${specs.minUniqueBuyers5m} buyers / 5m`,
+                `Buy/Sell ≥ ${specs.minBuySellRatio}×`,
+              ];
+              const pillarChips = [
+                `Curve ${specs.weights.curvePosition}%`,
+                `Velocity ${specs.weights.buyerVelocity}%`,
+                `Decentral ${specs.weights.decentralization}%`,
+                `Volume ${specs.weights.volumeHealth}%`,
+                `Socials ${specs.weights.narrativeSocials}%`,
+              ];
+              return (
+                <section className="sp-pump-hero" aria-label="Pump.fun attention radar">
+                  <img className="sp-hero-art" src="/images/banners/pumpfun-wide.webp" alt="" aria-hidden="true" />
+                  <div className="sp-pump-hero-content">
+                    <span className="sp-pump-hero-tag">PUMP.FUN ATTENTION RADAR</span>
+                    <h2 className="sp-pump-hero-title">Screen Early Curves</h2>
+                    <p className="sp-pump-hero-subtitle">Before Raydium Graduation</p>
+                    <div className="sp-pump-hero-row" aria-label="Current hard gate thresholds">
+                      <span className="sp-pump-hero-label">5 HARD GATES</span>
+                      {gateChips.map((chip) => <span className="sp-pump-hero-chip" key={chip}>{chip}</span>)}
                     </div>
-                    <h2 className="mt-1.5 text-base font-bold leading-snug text-white sm:text-lg">
-                      {hero.title}
-                    </h2>
-                    <p className="mt-1 text-xs leading-relaxed text-slate-300">
-                      {hero.description}
-                    </p>
+                    <div className="sp-pump-hero-row" aria-label="Current pillar weights">
+                      <span className="sp-pump-hero-label">5 PILLARS</span>
+                      {pillarChips.map((chip) => <span className="sp-pump-hero-chip" key={chip}>{chip}</span>)}
+                    </div>
+                    <p className="sp-pump-hero-note">Current settings · some data may be estimated</p>
                   </div>
+                </section>
+              );
+            }
+            return (
+              <section
+                key={leftTab}
+                className={`sp-pump-hero sp-feature-hero ${leftTab === 'pm_amm_arena' ? 'sp-hero-full-width' : ''}`}
+                aria-label={hero.alt}
+              >
+                <img className="sp-hero-art" src={hero.image} alt="" aria-hidden="true" />
+                <div className="sp-pump-hero-content">
+                  <span className="sp-pump-hero-tag">{hero.badge}</span>
+                  <h2 className="sp-pump-hero-title">{hero.title}</h2>
+                  <p className="sp-feature-hero-description">{hero.description}</p>
                 </div>
-              </div>
+              </section>
             );
           })()}
 
@@ -1977,7 +2001,7 @@ export function TradingTerminal() {
                     setHeaderTab('screener');
                   }
                 }}
-                className={`clay-pill inline-flex h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-full px-3 text-xs font-semibold transition active:scale-95 lg:flex-1 ${
+                className={`clay-pill inline-flex h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-full px-3 text-sm font-semibold transition active:scale-95 lg:flex-1 ${
                   leftTab === tab.id
                     ? tab.id === 'pm_amm_arena'
                       ? 'border-[#B829EA]/70 text-[#e5a8ff]'
@@ -2806,7 +2830,7 @@ export function TradingTerminal() {
 
         {/* STICKY ORDER EXECUTION BOX — hidden on pm-AMM (the arena owns its own on-chain ticket) */}
         {leftTab !== 'pm_amm_arena' && (
-        <aside id="sp-ticket-rail" className="hidden scroll-mt-24 lg:col-span-5 lg:block">
+        <aside id="sp-ticket-rail" className="hidden min-w-0 scroll-mt-24 lg:col-span-5 lg:block">
           <div className="lg:sticky lg:top-[76px] space-y-4">
           <OrderTicketCard {...ticketProps} />
 

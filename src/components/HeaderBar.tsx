@@ -99,7 +99,7 @@ export function HeaderBar({
                   data-tour={`nav-${tab.id}`}
                   onClick={() => onSelectTab(tab.id)}
                   aria-current={(activeTab === tab.id || (tab.id === 'screener' && (activeTab === 'binary' || activeTab === 'perps'))) ? 'page' : undefined}
-                  className={`whitespace-nowrap inline-flex h-9 items-center justify-center rounded-xl px-3 text-xs font-semibold transition active:scale-95 ${
+                  className={`whitespace-nowrap inline-flex h-9 items-center justify-center rounded-xl px-3 text-sm font-semibold transition active:scale-95 ${
                     (activeTab === tab.id || (tab.id === 'screener' && (activeTab === 'binary' || activeTab === 'perps')))
                       ? 'border border-[#00F0FF]/45 bg-[#00F0FF]/15 text-[#00F0FF]'
                       : 'border border-transparent text-slate-300 hover:bg-white/5 hover:text-white'
